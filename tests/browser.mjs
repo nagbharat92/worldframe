@@ -48,6 +48,11 @@ async function checkSliderResets(sliders) {
   }
 }
 
+async function resetLabSettings(page, accept = true) {
+  page.once('dialog', dialog => accept ? dialog.accept() : dialog.dismiss());
+  await page.getByRole('button', { name: 'Reset to defaults', exact: true }).click();
+}
+
 async function checkDock(page, width, height) {
   assert.equal(await page.getByRole('banner').count(), 0);
   const stage = await canvas(page).boundingBox();
@@ -62,6 +67,7 @@ async function checkDock(page, width, height) {
 
 try {
   const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  desktop.setDefaultTimeout(10000);
   const responses = [];
   const errors = [];
   desktop.on('response', response => responses.push([response.url(), response.status()]));
@@ -115,8 +121,10 @@ try {
   assert.ok((await board(desktop).locator('.artboard-label').boundingBox()).y < preview.y);
   assert.equal(await canvas(desktop).locator('button, input, a').count(), 0);
   const inspector = desktop.getByRole('complementary', { name: 'Inspector' });
+  assert.equal(await inspector.locator('.inspector-body').evaluate(node =>
+    node.lastElementChild?.querySelector('button')?.textContent), 'Reset to defaults');
   assert.deepEqual(await inspector.getByRole('tab').allTextContents(), ['Layout', 'Style', 'Motion', 'Data']);
-  assert.equal(await inspector.getByLabel('Elapsed / total playback time').textContent(), '0:00 / 0:24');
+  assert.equal(await inspector.getByLabel('Elapsed / total playback time').textContent(), '0:00 / 0:28');
   assert.equal(await tools(desktop).getByRole('button', { name: 'Play' }).count(), 0);
   if (process.env.WORLDFRAME_SCREENSHOT_DIR) {
     await desktop.screenshot({ path: `${process.env.WORLDFRAME_SCREENSHOT_DIR}/worldframe-desktop.png` });
@@ -209,7 +217,7 @@ try {
   assert.deepEqual(await fingerprint(), firstFrame);
   assert.equal(await timeline.inputValue(), '0.5');
   assert.equal(await inspector.getByLabel('Current year').textContent(), '1986');
-  assert.equal(await inspector.getByLabel('Elapsed / total playback time').textContent(), '0:12 / 0:24');
+  assert.equal(await inspector.getByLabel('Elapsed / total playback time').textContent(), '0:14 / 0:28');
 
   const visibleRows = panel(desktop, 'Layout').getByRole('slider', { name: 'Visible ranking rows' });
   await visibleRows.press('End');
@@ -222,15 +230,17 @@ try {
   assert.ok(await inspector.locator('.inspector-body').evaluate(node => node.scrollTop > 0));
   sameBox(await inspector.getByRole('region', { name: 'Playback' }).boundingBox(), playbackBeforeScroll,
     'Playback stays fixed when creative controls scroll');
-  await desktop.locator('#duration').press('Home');
-  assert.equal(await timeline.inputValue(), '0.5');
-  assert.equal(await inspector.getByLabel('Elapsed / total playback time').textContent(), '0:03 / 0:06');
+  await desktop.locator('#duration').fill('16');
+  assert.equal(await timeline.inputValue(), '0.7');
+  assert.equal(await inspector.getByLabel('Elapsed / total playback time').textContent(), '0:14 / 0:20');
+  await desktop.locator('#duration').fill('6');
+  assert.equal(await timeline.inputValue(), '1', 'A shortened episode clamps an out-of-range timestamp');
   await desktop.getByRole('button', { name: 'Restart' }).click();
   assert.equal(await timeline.inputValue(), '0');
   await desktop.getByRole('button', { name: 'Play', exact: true }).click();
   await desktop.clock.runFor(1500);
   const playingPosition = Number(await timeline.inputValue());
-  assert.ok(playingPosition >= 0.23);
+  assert.ok(playingPosition >= 0.14);
   await zoomIn.click();
   await canvas(desktop).press('ArrowRight');
   await desktop.clock.runFor(500);
@@ -245,7 +255,7 @@ try {
   await desktop.getByRole('button', { name: 'Play', exact: true }).click();
   await desktop.getByRole('button', { name: 'Restart' }).click();
   assert.ok(Number(await timeline.inputValue()) < 0.05);
-  await desktop.clock.runFor(6500);
+  await desktop.clock.runFor(10500);
   await ready(desktop);
   assert.equal(await timeline.inputValue(), '1');
   await desktop.getByRole('button', { name: 'Play', exact: true }).click();
@@ -258,12 +268,15 @@ try {
   assert.equal(await loop.getAttribute('aria-pressed'), 'true');
   assert.equal(await timeline.inputValue(), '0.9');
   await desktop.getByRole('button', { name: 'Play', exact: true }).click();
-  await desktop.clock.runFor(1000);
+  await desktop.clock.runFor(1200);
   assert.ok(await desktop.getByRole('button', { name: 'Pause', exact: true }).isEnabled());
   assert.ok(Number(await timeline.inputValue()) < 0.15);
+  const firstLoopPosition = Number(await timeline.inputValue());
+  await desktop.clock.runFor(20000);
+  assert.ok(Math.abs(Number(await timeline.inputValue()) - firstLoopPosition) < 0.02);
   await loop.click();
   assert.equal(await loop.getAttribute('aria-pressed'), 'false');
-  await desktop.clock.runFor(6500);
+  await desktop.clock.runFor(10500);
   await ready(desktop);
   assert.equal(await timeline.inputValue(), '1');
   await tab(desktop, 'Layout').click();
@@ -275,8 +288,9 @@ try {
   const china = desktop.locator('[data-country=CHN]');
   const chart = desktop.locator('.ranking-composition');
   const creativeCamera = await board(desktop).boundingBox();
+  await resetLabSettings(desktop);
+  await timeline.press('End');
   const activePosition = await timeline.inputValue();
-  await layout.getByRole('button', { name: 'Reset creative settings' }).click();
   const defaultAtEnd = await fingerprint();
   assert.equal(await rows(desktop).count(), 8);
   assert.equal(await layout.getByRole('spinbutton', { name: 'Identity size value' }).count(), 0);
@@ -401,7 +415,7 @@ try {
   await timeline.press('End');
   assert.deepEqual(await fingerprint(), authored);
   const beforeReset = await board(desktop).boundingBox();
-  await layout.getByRole('button', { name: 'Reset creative settings' }).click();
+  await resetLabSettings(desktop);
   assert.deepEqual(await fingerprint(), defaultAtEnd);
   assert.equal(await timeline.inputValue(), '1');
   sameBox(await board(desktop).boundingBox(), beforeReset, 'Creative reset preserves camera');
@@ -421,6 +435,8 @@ try {
 
   await desktop.reload();
   await ready(desktop);
+  assert.equal(await visibleRows.inputValue(), '10', 'Creative control values survive a refresh');
+  await resetLabSettings(desktop);
   const flagOption = panel(desktop, 'Layout').locator('summary').filter({ hasText: /^Identity$/ });
   await flagOption.click();
   await choose(layout, 'Flag');
@@ -445,7 +461,8 @@ try {
   await checkSliderResets(styleSliders);
   await timeline.fill('0.625');
   const duration = inspector.getByRole('slider', { name: 'Duration', exact: false });
-  await duration.press('Home');
+  await duration.fill('48');
+  assert.ok(Math.abs(Number(await timeline.inputValue()) * 52 - 17.5) < 0.005);
   await doubleClickThumb(duration);
   assert.equal(await duration.inputValue(), '24');
   assert.equal(await timeline.inputValue(), '0.625', 'Resetting duration preserves playhead');
@@ -458,6 +475,9 @@ try {
 
   await desktop.reload();
   await ready(desktop);
+  assert.equal(await visibleRows.inputValue(), '12');
+  assert.equal(await chinaFlag.count(), 1);
+  await resetLabSettings(desktop);
   const compositionBlock = id => chart.locator(`[data-component="${id}"]`);
   const visibleOrder = () => chart.locator('[data-component]:visible').evaluateAll(nodes =>
     nodes.map(node => node.getAttribute('data-component')));
@@ -474,7 +494,7 @@ try {
   assert.match(await compositionBlock('editorial').innerText(), /How the world population changed/);
   assert.match(await compositionBlock('editorial').innerText(), /Historical estimates\s+People counted at midyear/);
   await timeline.fill('0.625');
-  assert.equal(await year(desktop).textContent(), String(Math.floor(1950 + 73 * 0.625)));
+  assert.equal(await year(desktop).textContent(), String(Math.floor(1950 + 73 * (28 * 0.625 - 2) / 24)));
   sameBox(await board(desktop).boundingBox(), stableBox, 'Editing episode copy preserves camera');
   const noOverlap = () => chart.locator('[data-component]:visible').evaluateAll(nodes =>
     nodes.slice(1).every((node, index) => nodes[index].getBoundingClientRect().bottom
@@ -483,14 +503,43 @@ try {
   await tab(desktop, 'Layout').click();
   const component = id => layout.locator(`[data-component-id="${id}"]`);
   const selectComponent = (id, name) => component(id).getByRole('button', { name, exact: true }).click();
-  await component('brand').getByRole('checkbox', { name: 'Show brand identity' }).check();
-  assert.match(await compositionBlock('brand').innerText(), /Worldframe/);
   await selectComponent('brand', 'Brand identity');
+  await tab(desktop, 'Style').click();
+  const showBrand = style.getByRole('checkbox', { name: 'Show brand identity', exact: true });
+  assert.equal(await showBrand.isChecked(), false);
+  assert.equal(await style.getByRole('slider').count(), 0, 'Hidden brand has no appearance sliders');
+  await showBrand.check();
+  const brand = compositionBlock('brand');
+  const brandIcon = brand.locator('.composition-brand-icon');
+  const brandName = brand.getByText('Worldframe', { exact: true });
+  assert.match(await brand.innerText(), /Worldframe/);
+  const brandSize = style.getByRole('slider', { name: 'Brand icon size', exact: true });
+  await brandSize.fill('32');
+  assert.equal(await brandIcon.evaluate(node => node.offsetWidth), 32);
+  await brandSize.press('Enter');
+  assert.equal(await brandIcon.evaluate(node => node.offsetWidth), Number(await brandSize.inputValue()));
+  await style.getByRole('slider', { name: 'Brand font size', exact: true }).fill('26');
+  await style.getByRole('slider', { name: 'Brand font weight', exact: true }).fill('750');
+  await style.getByRole('slider', { name: 'Brand spacing', exact: true }).fill('18');
+  assert.equal(await brandName.evaluate(node => getComputedStyle(node).fontSize), '26px');
+  assert.equal(await brandName.evaluate(node => getComputedStyle(node).fontWeight), '750');
+  assert.equal(await brand.locator('.composition-brand').evaluate(node => getComputedStyle(node).columnGap), '18px');
+  await tab(desktop, 'Layout').click();
+  assert.equal(await component('brand').getByRole('checkbox', { name: 'Show brand identity' }).isChecked(), true);
   await layout.getByRole('textbox', { name: 'Brand name' }).fill('Worldframe Lab');
   assert.match(await compositionBlock('brand').innerText(), /Worldframe Lab/);
+  await choose(layout, 'Text');
+  await tab(desktop, 'Style').click();
+  assert.deepEqual(await style.getByRole('slider').evaluateAll(nodes => nodes.map(node => node.labels[0].textContent)),
+    ['Brand font size', 'Brand font weight']);
+  await tab(desktop, 'Layout').click();
   await choose(layout, 'Icon');
   assert.equal(await compositionBlock('brand').locator('img, svg').count(), 1);
   assert.doesNotMatch(await compositionBlock('brand').innerText(), /Worldframe Lab/);
+  await tab(desktop, 'Style').click();
+  assert.equal(await style.getByRole('slider').count(), 1);
+  assert.ok(await brandSize.isVisible());
+  await tab(desktop, 'Layout').click();
   await component('brand').getByRole('checkbox', { name: 'Show brand identity' }).uncheck();
   await component('time').getByRole('button', { name: 'Move time indicator up' }).click();
   assert.deepEqual(await visibleOrder(), ['time', 'editorial', 'ranking', 'source']);
@@ -556,13 +605,28 @@ try {
   const sourceBounds = await compositionBlock('source').boundingBox();
   assert.ok(sourceBounds.y >= stableBox.y && sourceBounds.y + sourceBounds.height <= stableBox.y + stableBox.height);
   await titleField.fill('A short title');
-  await subtitleField.fill('');
-  await tab(desktop, 'Style').click();
-  await style.getByRole('button', { name: 'Reset creative settings' }).click();
+  await subtitleField.fill('A saved subtitle');
+  await duration.fill('48');
+  await loop.click();
+  await resetLabSettings(desktop, false);
+  assert.equal(await duration.inputValue(), '48', 'Cancel keeps the current settings');
+  await desktop.reload();
+  await ready(desktop);
+  assert.equal(await duration.inputValue(), '48');
+  assert.equal(await loop.getAttribute('aria-pressed'), 'true');
+  assert.equal(await timeline.inputValue(), '0', 'The playhead is not a saved setting');
+  await tab(desktop, 'Data').click();
+  assert.equal(await titleField.inputValue(), 'A short title');
+  assert.equal(await subtitleField.inputValue(), 'A saved subtitle');
+  await timeline.fill('0.3365');
+  await resetLabSettings(desktop);
   await inspector.locator('.layout-warning').waitFor({ state: 'hidden' });
-  assert.match(await compositionBlock('editorial').innerText(), /A short title/);
+  assert.equal(await titleField.inputValue(), 'Historical population');
+  assert.equal(await subtitleField.inputValue(), '');
+  assert.equal(await duration.inputValue(), '24');
+  assert.equal(await loop.getAttribute('aria-pressed'), 'false');
   assert.deepEqual(await visibleOrder(), ['editorial', 'time', 'ranking', 'source']);
-  assert.equal(await timeline.inputValue(), '0.625');
+  assert.ok(Math.abs(Number(await timeline.inputValue()) * 28 - 17.5) < 0.005);
   sameBox(await board(desktop).boundingBox(), stableBox, 'Composition editing preserves viewport transforms');
 
   const fixture = JSON.parse(readFileSync(new URL('../public/data/population-un-wpp-2024.json', import.meta.url), 'utf8'));
@@ -574,6 +638,8 @@ try {
   await desktop.route(datasetPath, route => route.fulfill({ json: fixture }), { times: 1 });
   await desktop.reload();
   await ready(desktop);
+  assert.equal(await duration.inputValue(), '24', 'Reset stays in effect after a refresh');
+  assert.match(await compositionBlock('editorial').innerText(), /Historical population/);
   await numeric(layout, 'Visible ranking rows', 12);
   await numeric(layout, 'Horizontal padding', 54);
   await numeric(layout, 'Row spacing', 20);
@@ -598,6 +664,105 @@ try {
     assert.match(await rows(desktop).first().getAttribute('aria-label'), /1,000,000,000,000 people/);
     assert.deepEqual(await clippedValues(desktop), []);
   }
+  assert.deepEqual(errors, []);
+  await desktop.unroute(datasetPath);
+  await resetLabSettings(desktop);
+  await desktop.reload();
+  await ready(desktop);
+  await tab(desktop, 'Motion').click();
+  const motion = panel(desktop, 'Motion');
+  const phase = desktop.locator('[data-episode-phase]');
+  assert.equal(await phase.getAttribute('data-episode-phase'), 'intro');
+  const introRows = await fingerprint();
+  await timeline.fill('0.0357');
+  assert.equal(await year(desktop).textContent(), '1950');
+  assert.deepEqual(await fingerprint(), introRows);
+  await group(motion, 'Component choreography').click();
+  await motion.getByLabel('Motion component', { exact: true }).selectOption('editorial');
+  await motion.getByLabel('Entrance animation', { exact: true }).selectOption('fade');
+  await numeric(motion, 'Entrance duration', 2);
+  await motion.getByLabel('Entrance easing', { exact: true }).selectOption('linear');
+  const editorialOpacity = () => compositionBlock('editorial').locator('.composition-block-motion')
+    .evaluate(node => Number(getComputedStyle(node).opacity));
+  assert.ok(Math.abs(await editorialOpacity() - 0.4998) < 0.001);
+  await motion.getByLabel('Motion component', { exact: true }).selectOption('ranking');
+  await motion.getByRole('checkbox', { name: 'Stagger row entrances' }).check();
+  const rowOpacity = () => rows(desktop).evaluateAll(nodes => nodes.map(node => Number(getComputedStyle(node).opacity)));
+  await timeline.fill('0.01');
+  const staggered = await rowOpacity();
+  assert.ok(staggered[0] > staggered[1] && staggered.at(-1) === 0);
+  await motion.getByLabel('Motion component', { exact: true }).selectOption('source');
+  await motion.getByLabel('Exit animation', { exact: true }).selectOption('fade');
+  await numeric(motion, 'Exit duration', 2);
+  await timeline.press('End');
+  assert.equal(await phase.getAttribute('data-episode-phase'), 'ending');
+  assert.equal(await year(desktop).textContent(), '2023');
+  assert.deepEqual(await credit(), ['UN World Population Prospects 2024', 'Processed by Our World in Data']);
+  assert.equal(await compositionBlock('source').locator('.composition-source-rule-motion')
+    .evaluate(node => getComputedStyle(node).opacity), '0');
+  await group(motion, 'Ranking transitions').click();
+  const barSampling = motion.getByRole('group', { name: 'Bar sampling' });
+  const numberSampling = motion.getByRole('group', { name: 'Numerical value sampling' });
+  await choose(barSampling, 'Step');
+  assert.ok(await numberSampling.getByRole('radio', { name: 'Step' }).isChecked());
+  await timeline.fill('0.083');
+  assert.equal(await rows(desktop).first().locator('.chart-value').textContent(), '544.04M');
+  assert.equal(await chart.locator('.chart-note').textContent(), 'Observation held');
+  await choose(numberSampling, 'Linear');
+  assert.ok(await barSampling.getByRole('radio', { name: 'Linear' }).isChecked());
+  assert.notEqual(await rows(desktop).first().locator('.chart-value').textContent(), '544.04M');
+  const motionSnapshot = () => chart.evaluate(node => ({
+    phase: node.getAttribute('data-phase'),
+    rows: [...node.querySelectorAll('.chart-row, .chart-exit')].map(row => row.outerHTML),
+    blocks: [...node.querySelectorAll('.composition-block-motion, .composition-source-rule-motion')].map(block =>
+      block.getAttribute('style')),
+  }));
+  await timeline.fill('0.01');
+  const direct = await motionSnapshot();
+  for (const point of ['0.98', '0.5', '0.06', '0.01']) await timeline.fill(point);
+  assert.deepEqual(await motionSnapshot(), direct, 'Forward and backward seeks render the same motion');
+  await zoomIn.click();
+  await canvas(desktop).press('ArrowDown');
+  assert.deepEqual(await motionSnapshot(), direct, 'Viewport transforms do not affect motion');
+  await numeric(motion, 'Intro duration', 0);
+  assert.match(await motion.getByLabel('Motion timing warnings').textContent(), /entrance/);
+  assert.equal(await chart.getAttribute('data-phase'), 'story');
+  await tab(desktop, 'Layout').click();
+  await visibleRows.fill('10');
+  await tab(desktop, 'Motion').click();
+  await motion.getByRole('button', { name: 'Reset motion', exact: true }).click();
+  assert.equal(await motion.getByRole('spinbutton', { name: 'Intro duration value' }).inputValue(), '2');
+  await timeline.fill('0.4');
+  await desktop.getByRole('button', { name: 'Play', exact: true }).click();
+  await desktop.clock.runFor(500);
+  const beforeTimingChange = Number(await timeline.inputValue()) * 28;
+  await numeric(motion, 'Story duration', 36);
+  await desktop.clock.runFor(250);
+  assert.ok(await desktop.getByRole('button', { name: 'Pause', exact: true }).isEnabled());
+  const afterTimingChange = Number(await timeline.inputValue()) * 40;
+  assert.ok(afterTimingChange > beforeTimingChange && afterTimingChange < beforeTimingChange + 1,
+    'Timing changes preserve elapsed episode time while playback continues');
+  await desktop.getByRole('button', { name: 'Pause', exact: true }).click();
+  await tab(desktop, 'Layout').click();
+  assert.equal(await visibleRows.inputValue(), '10', 'Motion reset preserves composition settings');
+  await desktop.reload();
+  await ready(desktop);
+  assert.equal(await visibleRows.inputValue(), '10');
+  assert.equal(await duration.inputValue(), '36', 'Authored motion timing survives refresh');
+  const preferenceKey = 'worldframe:ranking-lab:population-history:preferences';
+  await desktop.evaluate(key => {
+    const saved = JSON.parse(localStorage.getItem(key));
+    delete saved.creative.motion;
+    saved.creative.schemaVersion = 2;
+    saved.duration = 37;
+    localStorage.setItem(key, JSON.stringify(saved));
+  }, preferenceKey);
+  await desktop.reload();
+  await ready(desktop);
+  assert.equal(await duration.inputValue(), '37', 'A saved V0.4 duration migrates unchanged');
+  assert.equal(await phase.getAttribute('data-episode-phase'), 'story');
+  assert.equal(await visibleRows.inputValue(), '10');
+  assert.match(await inspector.getByLabel('Elapsed / total playback time').textContent(), /0:00 \/ 0:37/);
   assert.deepEqual(errors, []);
   await desktop.close();
 

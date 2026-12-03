@@ -1,3 +1,4 @@
+import { assertMotion, defaultMotion, legacyMotion, type MotionSettings } from '../../motion/settings.ts';
 import { alignments, creativeRanges, defaultRankingCreative, isCreativeNumber, parseRankingCreative,
   type RankingCreative } from '../ranking/creative.ts';
 
@@ -19,7 +20,8 @@ type Color = string | null;
 type RankingColors = { primaryTextColor: Color; secondaryTextColor: Color; barColor: Color; trackColor: Color };
 
 export interface CompositionCreative {
-  schemaVersion: 2;
+  schemaVersion: 3;
+  motion: MotionSettings;
   tokens: {
     fontFamily: keyof typeof fontFamilies;
     primaryTextColor: string;
@@ -78,7 +80,9 @@ export const compositionRanges = {
   source: { fontSize: range(8, 24), fontWeight: weight, lineSpacing: range(0, 20), separatorThickness: range(1, 6) },
 };
 
-function migrateRanking(ranking: RankingCreative): CompositionCreative {
+type LegacyComposition = Omit<CompositionCreative, 'schemaVersion' | 'motion'> & { schemaVersion: 2 };
+
+function migrateRanking(ranking: RankingCreative): LegacyComposition {
   const { horizontalPadding, verticalPadding, sectionSpacing, ...layout } = ranking.layout;
   const { backgroundColor, primaryTextColor, secondaryTextColor, barColor, trackColor, ...style } = ranking.style;
   return {
@@ -112,7 +116,9 @@ function migrateRanking(ranking: RankingCreative): CompositionCreative {
   };
 }
 
-export const defaultCompositionCreative = migrateRanking(defaultRankingCreative);
+export const defaultCompositionCreative: CompositionCreative = {
+  ...migrateRanking(defaultRankingCreative), schemaVersion: 3, motion: defaultMotion,
+};
 
 export function toneTrack(background: string, accent: string) {
   return '#' + [1, 3, 5].map(i => {
@@ -166,7 +172,7 @@ function isOrder(value: unknown) {
 
 function isKnownFont(value: unknown) { return typeof value === 'string' && Object.hasOwn(fontFamilies, value); }
 
-function assertComposition(value: Record<string, unknown>): asserts value is Record<string, unknown> & CompositionCreative {
+function assertComposition(value: Record<string, unknown>): asserts value is Record<string, unknown> & LegacyComposition {
   fields(value, {
     schemaVersion: item => item === 2, tokens: record, stack: record, brand: record, editorial: record,
     time: record, source: record, ranking: record,
@@ -205,10 +211,21 @@ function assertComposition(value: Record<string, unknown>): asserts value is Rec
   });
 }
 
-export function parseCompositionCreative(value: unknown): CompositionCreative {
+export function parseCompositionCreative(value: unknown, legacyDuration = 24): CompositionCreative {
   if (!record(value)) throw new Error('Invalid creative configuration.');
-  if (value.schemaVersion === 1) return migrateRanking(parseRankingCreative(value));
-  if (value.schemaVersion !== 2) throw new Error('Unsupported creative schema version.');
-  assertComposition(value);
-  return value;
+  if (value.schemaVersion === 3) {
+    const { motion, ...base } = value;
+    assertMotion(motion);
+    const composition = { ...base, schemaVersion: 2 };
+    assertComposition(composition);
+    return { ...composition, schemaVersion: 3, motion };
+  }
+  if (value.schemaVersion === 1 || value.schemaVersion === 2) {
+    const composition = value.schemaVersion === 1 ? migrateRanking(parseRankingCreative(value)) : value;
+    assertComposition(composition);
+    const motion = legacyMotion(legacyDuration);
+    assertMotion(motion);
+    return { ...composition, schemaVersion: 3, motion };
+  }
+  throw new Error('Unsupported creative schema version.');
 }

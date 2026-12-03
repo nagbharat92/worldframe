@@ -220,14 +220,24 @@ function ComponentStyleFields({ creative, selected, setCreative }: Omit<Composit
   switch (selected) {
     case 'brand': {
       const number = numericFields(compositionRanges.brand, brand, defaults.brand, (key, value) => update('brand', key, value));
+      const visible = creative.stack.components.brand.visible;
+      const hasIcon = brand.treatment !== 'text';
+      const hasText = brand.treatment !== 'icon' && brand.name.length > 0;
       return (
         <>
-          {number('iconSize', 'Brand icon size', 'px')}
-          {number('fontSize', 'Brand font size', 'px')}
-          {number('fontWeight', 'Brand font weight')}
-          {number('spacing', 'Brand spacing', 'px')}
-          <ColorOverrideControl label="Brand color" value={brand.color} inherited={primary.value}
-            inheritedDescription={primary.description} onChange={value => update('brand', 'color', value)} />
+          <Toggle label="Show brand identity" checked={visible}
+            onChange={value => updateStackComponent(setCreative, 'brand', 'visible', value)} />
+          {visible && (hasIcon || hasText) && (
+            <>
+              {hasIcon && number('iconSize', 'Brand icon size', 'px')}
+              {hasText && number('fontSize', 'Brand font size', 'px')}
+              {hasText && number('fontWeight', 'Brand font weight')}
+              {hasIcon && hasText && number('spacing', 'Brand spacing', 'px')}
+              <ColorOverrideControl label="Brand color" value={brand.color} inherited={primary.value}
+                inheritedDescription={primary.description} onChange={value => update('brand', 'color', value)} />
+            </>
+          )}
+          {visible && !hasIcon && !hasText && <p className="composition-note">Enter a brand name in Layout to style the text.</p>}
         </>
       );
     }

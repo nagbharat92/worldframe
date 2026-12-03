@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
+import { componentPresentation, type EpisodeSample } from '../../motion/evaluate';
+import type { MotionSettings } from '../../motion/settings';
 import { contrastingText } from '../ranking/rowLayout';
 import { fontFamilies, toneTrack, type ComponentId, type CompositionCreative } from './creative';
 import { resolveStackBlocks, validateStackFit } from './stackLayout';
@@ -6,11 +8,15 @@ import './composition-stack.css';
 
 const width = 360;
 const height = 640;
+const overflows = (node: Element) => node.scrollHeight > node.clientHeight || node.scrollWidth > node.clientWidth;
 
 interface CompositionStackProps extends Omit<ComponentProps<'svg'>, 'children' | 'ref' | 'viewBox'> {
   stack: CompositionCreative['stack'];
   tokens: CompositionCreative['tokens'];
+  motion: MotionSettings;
+  sample: EpisodeSample;
   blocks: Record<Exclude<ComponentId, 'ranking'>, ReactNode>;
+  sourceSeparator?: { thickness: number; color: string | null };
   renderRanking: (size: { width: number; height: number }) => ReactNode;
   minimumRankingHeight: number;
   onLayoutWarning?: (message: string | null) => void;
@@ -22,7 +28,8 @@ interface Measurement {
 }
 
 export function CompositionStack({
-  stack, tokens, blocks, renderRanking, minimumRankingHeight, onLayoutWarning, className, style, ...svgProps
+  stack, tokens, motion, sample, blocks, sourceSeparator, renderRanking, minimumRankingHeight, onLayoutWarning,
+  className, style, ...svgProps
 }: CompositionStackProps) {
   const [measurement, setMeasurement] = useState<Measurement>();
   const latest = useRef<Measurement | undefined>(undefined);
@@ -38,7 +45,9 @@ export function CompositionStack({
     const measure = () => {
       // Unlike bounding rects, these values are unaffected by SVG or canvas scale.
       const rankingHeight = rankingSlot.current ? parseFloat(getComputedStyle(rankingSlot.current).height) : null;
-      const overflowing = node.scrollHeight > node.clientHeight || node.scrollWidth > node.clientWidth;
+      // Check authored overflow locally: the slots clip motion before it can affect the stack's measurements.
+      const authoredContent = node.querySelectorAll('.composition-block:not([data-component="ranking"]) > .composition-block-motion');
+      const overflowing = overflows(node) || Array.from(authoredContent).some(content => content.scrollWidth > content.clientWidth);
       const warning = validateStackFit(overflowing, rankingHeight, minimumRankingHeight);
       if (latest.current?.rankingHeight === rankingHeight && latest.current.warning === warning) return;
       const next = { rankingHeight, warning };
@@ -72,6 +81,15 @@ export function CompositionStack({
     fontFamily: fontFamilies[tokens.fontFamily],
   } as CSSProperties;
 
+  function motionStyle(id: ComponentId): CSSProperties {
+    const { opacity, x, y, scale, clipPath } = componentPresentation(motion.components[id], sample, motion.timing);
+    return {
+      opacity: opacity === 1 ? undefined : opacity,
+      transform: x === 0 && y === 0 && scale === 1 ? undefined : `translate(${x}px, ${y}px) scale(${scale})`,
+      clipPath,
+    };
+  }
+
   return (
     <svg {...svgProps} className={className ? `composition-artboard ${className}` : 'composition-artboard'}
       viewBox={`0 0 ${width} ${height}`} focusable="false" style={palette}
@@ -85,11 +103,28 @@ export function CompositionStack({
                 aria-hidden={fallback && id !== 'source' ? true : undefined}
                 ref={id === 'ranking' ? rankingSlot : undefined}
                 style={{ '--composition-alignment': alignment, marginBlockStart: gap } as CSSProperties}>
-                {id === 'ranking'
-                  ? !fallback && measurement?.rankingHeight != null && renderRanking({
-                    width: width - 2 * stack.horizontalPadding, height: measurement.rankingHeight,
-                  })
-                  : blocks[id]}
+                {id === 'source' ? (
+                  <>
+                    {sourceSeparator && (
+                      <div className="composition-source-rule-slot" aria-hidden="true">
+                        <div className="composition-source-rule-motion" style={{
+                          height: sourceSeparator.thickness,
+                          backgroundColor: sourceSeparator.color ?? 'var(--composition-rule)',
+                          ...motionStyle(id),
+                        }} />
+                      </div>
+                    )}
+                    {blocks[id]}
+                  </>
+                ) : (
+                  <div className="composition-block-motion" style={motionStyle(id)}>
+                    {id === 'ranking'
+                      ? !fallback && measurement?.rankingHeight != null && renderRanking({
+                        width: width - 2 * stack.horizontalPadding, height: measurement.rankingHeight,
+                      })
+                      : blocks[id]}
+                  </div>
+                )}
               </div>
             ))}
           </div>

@@ -64,7 +64,9 @@ export const creativeRanges = {
 };
 
 export function snapNumber(value: number, { min, max, step }: NumberSpec) {
-  return Math.min(max, Math.max(min, min + Math.round((value - min) / step) * step));
+  const precision = Math.max(String(min).split('.')[1]?.length ?? 0, String(step).split('.')[1]?.length ?? 0);
+  const snapped = Number((min + Math.round((value - min) / step) * step).toFixed(precision));
+  return Math.min(max, Math.max(min, snapped));
 }
 
 export function isCreativeNumber(value: unknown, spec: NumberSpec): value is number {

@@ -6,7 +6,9 @@ export interface InspectorTab {
   content: ReactNode;
 }
 
-export function InspectorTabs({ tabs, children, notice }: { tabs: readonly InspectorTab[]; children: ReactNode; notice?: ReactNode }) {
+export function InspectorTabs({ tabs, children, notice, footer }: {
+  tabs: readonly InspectorTab[]; children: ReactNode; notice?: ReactNode; footer?: ReactNode;
+}) {
   const instance = useId();
   const [active, setActive] = useState(0);
   const scroll = useRef<HTMLDivElement>(null);
@@ -50,6 +52,7 @@ export function InspectorTabs({ tabs, children, notice }: { tabs: readonly Inspe
             id={`${instance}-${id}-panel`} aria-labelledby={`${instance}-${id}-tab`}
             hidden={index !== active} tabIndex={0}>{content}</div>
         ))}
+        {footer}
       </div>
     </>
   );

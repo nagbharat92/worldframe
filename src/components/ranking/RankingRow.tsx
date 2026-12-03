@@ -5,31 +5,69 @@ import './ranking-row.css';
 
 export type RowDataAttributes = { [name: `data-${string}`]: string };
 
-interface RankingRowProps {
+interface RowIdentityProps {
   id: string;
-  rank: number;
   name: string;
-  valueLabel: string;
-  accessibleValueLabel: string;
   identity?: ReactNode;
-  labelsOccluded: boolean;
   y: number;
-  barWidth: number;
-  barColor: string;
+  opacity?: number;
+  offsetX?: number;
   creative: RankingCreative;
   geometry: RowGeometry;
+}
+
+interface RankingRowProps extends RowIdentityProps {
+  rank: number;
+  valueLabel: string;
+  accessibleValueLabel: string;
+  labelsOccluded: boolean;
+  hideRank?: boolean;
+  barWidth: number;
+  barColor: string;
   dataAttributes?: RowDataAttributes;
 }
 
+function IdentityLabel({ name, identity, creative, geometry, color, decorative }: Pick<RowIdentityProps,
+  'name' | 'identity' | 'creative' | 'geometry'> & { color: string; decorative?: boolean }) {
+  return (
+    <div className="chart-label-line" style={{ justifyContent: creative.layout.labelAlignment, color,
+      gap: creative.identity.spacing }}>
+      {geometry.showIdentity && identity != null && (
+        <span className="chart-identity" style={{ width: geometry.identitySize, height: geometry.identitySize,
+          borderRadius: creative.identity.cornerRadius }}>{identity}</span>
+      )}
+      {creative.visibility.name && (
+        <span className={decorative ? 'chart-label-text' : 'chart-label-text chart-country'}
+          style={{ fontSize: geometry.nameSize, fontWeight: creative.typography.nameWeight }}>{name}</span>
+      )}
+    </div>
+  );
+}
+
+export function RankingExitRow({ id, name, identity, y, opacity, offsetX = 0, creative, geometry }: RowIdentityProps) {
+  if (!creative.visibility.name && !(geometry.showIdentity && identity != null)) return null;
+  const { contentX, contentWidth, inlineLabelWidth, labelY, labelHeight } = geometry;
+  const color = contrastingText(creative.style.primaryTextColor, creative.style.backgroundColor);
+  return (
+    <g className="chart-exit" data-exit-id={id} aria-hidden="true" pointerEvents="none"
+      opacity={opacity} transform={`translate(${offsetX} ${y})`}>
+      <foreignObject className="chart-exit-label" x={contentX} y={labelY}
+        width={creative.layout.arrangement === 'inline' ? inlineLabelWidth : contentWidth} height={labelHeight}>
+        <IdentityLabel name={name} identity={identity} creative={creative} geometry={geometry} color={color} decorative />
+      </foreignObject>
+    </g>
+  );
+}
+
 export function RankingRow({
-  id, rank, name, valueLabel, accessibleValueLabel, identity, labelsOccluded, y, barWidth, barColor, creative, geometry,
-  dataAttributes,
+  id, rank, name, valueLabel, accessibleValueLabel, identity, labelsOccluded, hideRank, y, barWidth, barColor,
+  opacity = 1, offsetX = 0, creative, geometry, dataAttributes,
 }: RankingRowProps) {
   const { layout, visibility, style, typography } = creative;
   const {
     x, labelY, labelHeight, barX, barY, barHeight, trackWidth, gap, hasLabel,
     contentX, contentWidth, inlineLabelWidth, outsideValueWidth, showIdentity,
-    nameSize, valueSize, rankSize, identitySize, labelNeed, valueNeed,
+    valueSize, rankSize, labelNeed, valueNeed,
   } = geometry;
   const radius = Math.min(style.barCornerRadius, barHeight / 2);
   let placement: 'above' | 'inside' | 'after-bar' | 'inline' = layout.arrangement;
@@ -65,8 +103,9 @@ export function RankingRow({
 
   return (
     <g {...dataAttributes} role="listitem" aria-label={`${rank}. ${name}: ${accessibleValueLabel}`}
-      className="chart-row" data-row-id={id} data-label-placement={placement} transform={`translate(0 ${y})`}>
-      <title>{name}: {accessibleValueLabel}</title>
+      className="chart-row" data-row-id={id} data-label-placement={placement} transform={`translate(${offsetX} ${y})`}
+      opacity={opacity === 1 ? undefined : opacity}>
+      <title>{`${name}: ${accessibleValueLabel}`}</title>
       <g aria-hidden="true">
         {visibility.track && (
           <rect className="chart-track" x={barX} y={barY} width={trackWidth} height={barHeight} rx={radius}
@@ -75,23 +114,13 @@ export function RankingRow({
         <rect className="chart-bar" x={barX} y={barY} width={barWidth} height={barHeight} rx={radius} fill={barColor} />
       </g>
       <g aria-hidden="true" visibility={labelsOccluded ? 'hidden' : undefined}>
-        {visibility.rank && (
+        {visibility.rank && !hideRank && (
           <text className="chart-rank" x={x} y={labelY + (labelHeight + rankSize) / 2} fill={secondary}
             fontSize={rankSize} fontWeight={typography.rankWeight}>{String(rank).padStart(2, '0')}</text>
         )}
         {labelVisible && (
           <foreignObject className="chart-label" x={textX} y={labelY} width={labelWidth} height={labelHeight}>
-            <div className="chart-label-line" style={{ justifyContent: layout.labelAlignment, color: textColor,
-              gap: creative.identity.spacing }}>
-              {showIdentity && identity != null && (
-                <span className="chart-identity" style={{ width: identitySize, height: identitySize,
-                  borderRadius: creative.identity.cornerRadius }}>{identity}</span>
-              )}
-              {visibility.name && (
-                <span className="chart-label-text chart-country" style={{ fontSize: nameSize,
-                  fontWeight: typography.nameWeight }}>{name}</span>
-              )}
-            </div>
+            <IdentityLabel name={name} identity={identity} creative={creative} geometry={geometry} color={textColor} />
           </foreignObject>
         )}
         {visibility.value && (

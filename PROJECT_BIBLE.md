@@ -13,8 +13,9 @@ The long-term workflow is research → data validation → creative composition 
 | Dataset | Pinned CSV and metadata under `data/source/`; a reproducible JSON transform in `public/data/`; typed validation, display attribution and loading in `src/datasets/`. |
 | Component | `src/components/ranking/` computes ranked frames and provides a dataset-independent row renderer with a generic optional identity slot. |
 | Composition | `src/components/composition/` assembles reusable brand, editorial, visualization, time and attribution blocks in a vertical stack. The stack is independent of the dataset and editor. |
-| Template | `population-ranking@0.4.0` supplies the population scale, ranks, flags, time values and source metadata to the composition. It has no inspector, playback state or wall clock. |
-| Creative configuration | `src/components/composition/creative.ts` validates the JSON-serializable `schemaVersion: 2` composition, including tokens, stack, component styles and ranking settings. Its parser migrates V0.3 `schemaVersion: 1` ranking settings. Future production should consume approved configurations through this contract. |
+| Template | `population-ranking@0.5.0` supplies the population scale, ranks, flags, time values and source metadata to the composition. It renders from episode seconds without an inspector, playback state or wall clock. |
+| Motion | `src/motion/` defines shared phase timing, easing presets, and timestamp evaluation for reusable component choreography. Ranking motion adapts data order and identities without changing quantitative values. |
+| Creative configuration | `src/components/composition/creative.ts` validates JSON-serializable `schemaVersion: 3` composition and motion settings. Version 1 and 2 settings migrate without adding intro or ending time or replacing a saved playback duration. |
 | Episode | `src/episodes/population-history.ts` identifies the dataset and template version and supplies editorial title/subtitle and initial playback settings. No source or creative settings are stored there. |
 | Workspace | `src/workspace/` provides the shared navigable canvas, artboard arrangement/selection, viewport camera and inspector shell for all Labs. A lab supplies compositions and its own inspector sections. |
 | Publication | `.github/workflows/pages.yml` publishes the static lab on GitHub Pages. There is no general publishing engine. |
@@ -29,11 +30,13 @@ All Worldframe Labs display compositions inside artboards on the shared canvas. 
 2. **V0.2 canvas and workspace:** one automatically arranged 1080 × 1920 portrait artboard, pan and zoom, fit and reset, a collapsible inspector with the full playback controls, and a provisional globe favicon. The existing ranking template and data are unchanged.
 3. **V0.2.1 workspace UI:** full-height shell without a header, a viewport-only toolbar, and a playback-first inspector. Composition and timeline behavior are unchanged.
 4. **V0.3 ranking authoring:** persistent playback above Layout, Style, Motion and Data tabs, independently scrolling properties, and live parameter-driven ranking rows. The palette, geometry limits and default configuration are authoring decisions, not approved production templates. Settings are in-memory for this pass; serialization is a code contract, not a save/load or publishing UI.
-5. **V0.4 composition authoring:** assemble storytelling blocks in a vertical stack, edit episode copy separately, and share typography and color tokens with local overrides. Required attribution stays visible. Composition and episode edits are in-memory; no template library or publishing system is included.
+5. **V0.4 composition authoring:** assemble storytelling blocks in a vertical stack, edit episode copy separately, and share typography and color tokens with local overrides. Required attribution stays visible. Ranking Lab saves the current creative settings, episode text, and playback preferences locally in the browser; it has no template library, cloud sync, or publishing system.
+6. **V0.5 motion authoring:** a shared three-phase episode clock, parameter-driven choreography and ranking transitions. New compositions start with 2 seconds of introduction, 24 seconds of data, and 2 seconds of ending. Component cues and row stagger are opt-in. Easing presets are provisional creative vocabulary, not a finished production template.
 
 ### Deferred and not approved
 
 - Additional output formats (4:5, 1:1, 16:9 and custom dimensions), multi-artboard synchronized playback in the UI and per-artboard layout configurations. No artboard-specific creative overrides in V0.2.
 - No direct artboard movement or resizing, layer panel, element editing or keyframe editor.
+- No custom easing editor, spring physics, camera animation, event-based pacing, or seamless transition from the final values back to the initial values on loop.
 - No new chart types, final composition styling, visual identity or motion language. The creative director retains approval of reusable creative rules; automated production uses those rules rather than inventing them.
 - No audio, recording, publishing automation, accounts, databases, social integrations, research agents or auto-generated episodes in this pass. Server-side jobs, private data and credentials stay outside the public build.

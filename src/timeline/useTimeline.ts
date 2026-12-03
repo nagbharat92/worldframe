@@ -13,9 +13,9 @@ function read(state: TimelineState, now: number) {
     ? state.anchor : progressAt(state.anchor, now - state.startedAt, state.durationMs, state.loop);
 }
 
-export function useTimeline(initialDuration: number) {
-  const clock = useRef<TimelineState>({ anchor: 0, startedAt: null, durationMs: initialDuration * 1000, loop: false });
-  const [view, setView] = useState({ progress: 0, playing: false, duration: initialDuration, loop: false });
+export function useTimeline(initialDuration: number, initialLoop = false) {
+  const clock = useRef<TimelineState>({ anchor: 0, startedAt: null, durationMs: initialDuration * 1000, loop: initialLoop });
+  const [view, setView] = useState({ progress: 0, playing: false, duration: initialDuration, loop: initialLoop });
 
   function apply(next: TimelineState) {
     clock.current = next;
@@ -40,6 +40,15 @@ export function useTimeline(initialDuration: number) {
     return () => cancelAnimationFrame(request);
   }, [view.playing]);
 
+  function setPlaybackSettings(seconds: number, loop: boolean, preserveElapsed = false) {
+    const state = clock.current;
+    const now = performance.now();
+    const position = read(state, now);
+    if (seconds * 1000 === state.durationMs && loop === state.loop) return;
+    const anchor = preserveElapsed ? clampProgress(position * state.durationMs / (seconds * 1000)) : position;
+    apply({ anchor, durationMs: seconds * 1000, loop, startedAt: state.startedAt === null || anchor === 1 ? null : now });
+  }
+
   return {
     ...view,
     playPause() {
@@ -56,20 +65,9 @@ export function useTimeline(initialDuration: number) {
     seek(progress: number) {
       apply({ ...clock.current, anchor: clampProgress(progress), startedAt: null });
     },
-    setDuration(seconds: number) {
-      const state = clock.current;
-      const now = performance.now();
-      const anchor = read(state, now);
-      apply({
-        ...state, anchor, durationMs: seconds * 1000,
-        startedAt: state.startedAt === null || anchor === 1 ? null : now,
-      });
-    },
+    setPlaybackSettings,
     setLoop(loop: boolean) {
-      const state = clock.current;
-      const now = performance.now();
-      const anchor = read(state, now);
-      apply({ ...state, loop, anchor, startedAt: state.startedAt === null || anchor === 1 ? null : now });
+      setPlaybackSettings(clock.current.durationMs / 1000, loop);
     },
   };
 }

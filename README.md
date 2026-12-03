@@ -16,7 +16,9 @@ Open [http://127.0.0.1:5173/worldframe/](http://127.0.0.1:5173/worldframe/).
 - **Canvas:** Scroll or hold Space and drag to pan. Arrow keys pan when the canvas is focused. Pinch on supported trackpads or use Ctrl/⌘ + scroll for cursor-centered zoom. Select the artboard on the canvas or in the inspector.
 - **Viewport:** The bottom-center toolbar zooms around the canvas center, fits the selected or all artboards clear of the toolbar, and resets to the opening camera. Showing or hiding the inspector keeps the camera center and zoom.
 - **Playback:** The inspector keeps playback, the current year, and elapsed and total time visible above its tabs. Use Play to start and scrub to pause at a position. Restart returns to 1950 and keeps the previous play/pause state. Loop playback is off by default. On narrow screens the inspector starts collapsed and generally docks below the canvas; short landscape windows dock it beside the canvas.
-- **Authoring:** In Layout, reorder or select a storytelling component and edit its layout. Style shows shared tokens and the selected component's appearance. Use Data to edit episode copy and check the sources. Both authoring tabs can reset the creative configuration without changing the episode text, playback or camera. Motion retains the existing animation behavior. Changes are live and are not saved across reloads.
+- **Authoring:** In Layout, reorder or select a storytelling component and edit its layout. Style shows shared tokens and the selected component's appearance. Use Data to edit episode copy and check the sources. Motion has episode timing, ranking transitions, component entrances and exits, and row stagger. **Reset motion** changes only those settings.
+- **Saved settings:** Creative settings, episode text, and loop mode are saved in this browser for this site. **Reset to defaults** at the bottom restores them after confirmation. The camera stays in place and the episode timestamp is retained where it fits.
+- **Brand identity:** The brand starts hidden. Enable it from the Layout component list or from Style when Brand identity is selected. Style shows only the controls that affect the current brand treatment.
 - **Reset one slider:** Double-click its knob or focus the slider and press Enter. The playhead returns to the first year and pauses, just like scrubbing to the start.
 
 ## Verify and preview
@@ -37,7 +39,7 @@ npm run build -- --outDir .preview/ranking
 npm run preview -- --outDir .preview/ranking --port 4191 --strictPort
 ```
 
-Edits, HMR, and normal `dist` builds do not change this preview. Review a new build in a separate output directory and port if an older snapshot must remain available. Reloading a tab resets its camera, playhead and settings. This single-lab setup has no live-update notices or per-tab auto-apply. Use separate Git worktrees and ports for independent source edits; a snapshot protects browser state, not the working tree.
+Edits, HMR, and normal `dist` builds do not change this preview. Review a new build in a separate output directory and port if an older snapshot must remain available. Reloading a tab restores saved settings but resets the camera and playhead. Local previews and GitHub Pages use separate browser storage. This single-lab setup has no live-update notices or per-tab auto-apply. Use separate Git worktrees and ports for independent source edits; a snapshot protects browser state, not the working tree.
 
 ## Deploy
 

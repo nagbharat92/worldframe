@@ -36,11 +36,24 @@ test('v1 ranking settings migrate without losing authored layout or style', () =
   legacy.identity.mode = 'flag';
   legacy.typography.valueWeight = 800;
   const migrated = parseCompositionCreative(legacy);
-  assert.equal(migrated.schemaVersion, 2);
+  assert.equal(migrated.schemaVersion, 3);
+  assert.deepEqual(migrated.motion.timing, { intro: 0, story: 24, ending: 0 });
+  assert.equal(migrated.motion.ranking.position, 'legacy');
   assert.deepEqual(migrated.stack.order, componentIds);
   assert.deepEqual(resolveRankingCreative(migrated), legacy);
   assert.deepEqual(parseCompositionCreative(clone(migrated)), migrated);
   assert.deepEqual(resolveRankingCreative(defaultCompositionCreative), defaultRankingCreative);
+});
+
+test('v2 browser profiles keep their saved duration and do not gain pre-roll or post-roll', () => {
+  const legacy = clone(defaultCompositionCreative);
+  delete legacy.motion;
+  legacy.schemaVersion = 2;
+  legacy.brand.name = 'Saved brand';
+  const current = parseCompositionCreative(legacy, 59);
+  assert.deepEqual(current.motion.timing, { intro: 0, story: 59, ending: 0 });
+  assert.equal(current.brand.name, 'Saved brand');
+  assert.deepEqual(parseCompositionCreative(clone(current), 44), current);
 });
 
 test('shared tokens flow through rank styling until a local override is set', () => {
@@ -59,7 +72,7 @@ test('shared tokens flow through rank styling until a local override is set', ()
 
 test('rejects invalid values, unknown fields, and hidden or duplicated attribution', () => {
   for (const [edit, expectation] of [
-    [d => { d.schemaVersion = 3; }, /version/],
+    [d => { d.schemaVersion = 4; }, /version/],
     [d => { d.stack.order.splice(0, 1, 'source'); }, /stack.order/],
     [d => { d.stack.components.source.visible = false; }, /source.visible/],
     [d => { d.stack.components.time.spacingBefore = 49; }, /time.spacingBefore/],

@@ -1,0 +1,127 @@
+.motion-inspector .property-group + .property-group {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--cp-border);
+}
+
+.motion-fields {
+  display: grid;
+  gap: 8px;
+  min-inline-size: 0;
+  margin: 4px 0 0;
+  padding: 6px 0 0;
+  border: 0;
+  border-top: 1px solid var(--cp-border);
+}
+
+.motion-fields > legend {
+  padding: 0 6px 0 0;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--cp-text-soft);
+}
+
+.motion-fields > .control-hint { margin: 0; }
+
+.motion-select {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.motion-select select {
+  width: 100%;
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 1px solid var(--cp-border);
+  border-radius: 7px;
+  background: var(--cp-surface-soft);
+  color: inherit;
+  font: inherit;
+}
+
+.motion-select select:focus-visible {
+  outline: 2px solid var(--cp-text);
+  outline-offset: 2px;
+}
+
+.motion-easing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 52px;
+  align-items: end;
+  gap: 8px;
+}
+
+.motion-easing svg {
+  width: 52px;
+  height: 34px;
+  padding: 4px;
+  border: 1px solid var(--cp-border);
+  border-radius: 7px;
+  background: var(--cp-surface-soft);
+  stroke: var(--cp-text-soft);
+  stroke-width: 1.5;
+}
+
+.motion-easing .motion-easing-axis {
+  stroke: var(--cp-border-strong);
+  stroke-width: 1;
+}
+
+.motion-reset { padding: 10px 8px 0; }
+.motion-reset .panel-button { min-height: 34px; }
+
+.episode-phase-strip {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: var(--cp-text-soft);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.episode-phase-strip--compact { margin-block-end: 4px; }
+
+.episode-phase-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.episode-phase-strip strong { color: var(--cp-text); }
+
+.episode-phase-track {
+  display: flex;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--cp-border);
+}
+
+.episode-phase-strip--compact .episode-phase-track { height: 5px; }
+.episode-phase-track > span { flex-basis: 0; }
+.episode-phase-strip [data-phase="intro"] { background: var(--cp-text-muted); }
+.episode-phase-strip [data-phase="story"] { background: var(--cp-text); }
+.episode-phase-strip [data-phase="ending"] { background: var(--cp-border-strong); }
+
+.episode-phase-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+
+.episode-phase-legend > div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.episode-phase-key {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
