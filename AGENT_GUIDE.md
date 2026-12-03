@@ -1,0 +1,9 @@
+# Agent Guide
+
+1. Read the README and all three Bibles before modifying the system. For data work, read the data notes and verify the source terms.
+2. Work in small, focused iterations. Preserve approved decisions, avoid unrequested features, and keep lab controls out of the renderer.
+3. Do not autonomously alter approved creative templates. Bring creative changes to the director for review and update the template version and docs when approved.
+4. Inspect the checkout, branch, remote and existing edits before changing files. Use the existing repository. Isolate independent edits with worktrees and independent preview ports. Do not overwrite another person's changes.
+5. Update these documents as decisions evolve. Record decisions separately from proposals and non-decisions.
+6. Run data consistency checks, appropriate tests and a production build. For UI work, verify the built app in a browser. For Pages work, verify the actual workflow and load the public URL and its assets. Do not claim completion until verified.
+7. Keep secrets, private configuration, server-side agents and recording/publishing jobs out of the public app. Never commit credentials.
