@@ -5,20 +5,21 @@ interface TimelineState {
   anchor: number;
   startedAt: number | null;
   durationMs: number;
+  loop: boolean;
 }
 
 function read(state: TimelineState, now: number) {
   return state.startedAt === null
-    ? state.anchor : progressAt(state.anchor, now - state.startedAt, state.durationMs);
+    ? state.anchor : progressAt(state.anchor, now - state.startedAt, state.durationMs, state.loop);
 }
 
 export function useTimeline(initialDuration: number) {
-  const clock = useRef<TimelineState>({ anchor: 0, startedAt: null, durationMs: initialDuration * 1000 });
-  const [view, setView] = useState({ progress: 0, playing: false, duration: initialDuration });
+  const clock = useRef<TimelineState>({ anchor: 0, startedAt: null, durationMs: initialDuration * 1000, loop: false });
+  const [view, setView] = useState({ progress: 0, playing: false, duration: initialDuration, loop: false });
 
   function apply(next: TimelineState) {
     clock.current = next;
-    setView({ progress: next.anchor, playing: next.startedAt !== null, duration: next.durationMs / 1000 });
+    setView({ progress: next.anchor, playing: next.startedAt !== null, duration: next.durationMs / 1000, loop: next.loop });
   }
 
   useEffect(() => {
@@ -31,7 +32,7 @@ export function useTimeline(initialDuration: number) {
       if (progress === 1) {
         apply({ ...state, anchor: 1, startedAt: null });
       } else {
-        setView({ progress, playing: true, duration: state.durationMs / 1000 });
+        setView({ progress, playing: true, duration: state.durationMs / 1000, loop: state.loop });
         request = requestAnimationFrame(tick);
       }
     }
@@ -60,9 +61,15 @@ export function useTimeline(initialDuration: number) {
       const now = performance.now();
       const anchor = read(state, now);
       apply({
-        anchor, durationMs: seconds * 1000,
+        ...state, anchor, durationMs: seconds * 1000,
         startedAt: state.startedAt === null || anchor === 1 ? null : now,
       });
+    },
+    setLoop(loop: boolean) {
+      const state = clock.current;
+      const now = performance.now();
+      const anchor = read(state, now);
+      apply({ ...state, loop, anchor, startedAt: state.startedAt === null || anchor === 1 ? null : now });
     },
   };
 }

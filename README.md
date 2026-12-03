@@ -1,6 +1,6 @@
 # Worldframe · Ranking Lab
 
-A creative development tool for previewing a deterministic, portrait population ranking. The public site opens directly into the lab.
+A creative development tool for previewing a deterministic population ranking on a navigable canvas. V0.2 opens directly into Ranking Lab with one 1080 × 1920 portrait artboard.
 
 ## Run locally
 
@@ -11,7 +11,11 @@ npm ci
 npm run dev
 ```
 
-Open [http://127.0.0.1:5173/worldframe/](http://127.0.0.1:5173/worldframe/). Use Play to start; scrub to pause at a position. Restart returns to 1950 and keeps the previous play/pause state. The inspector sets the visible count and timeline duration.
+Open [http://127.0.0.1:5173/worldframe/](http://127.0.0.1:5173/worldframe/).
+
+- **Canvas:** Scroll or hold Space and drag to pan. Arrow keys pan when the canvas is focused. Pinch on supported trackpads or use Ctrl/⌘ + scroll for cursor-centered zoom. Select the artboard on the canvas or in the inspector.
+- **Viewport:** The inspector's zoom buttons zoom around the canvas center. Fit selected and Fit all frame the current canvas area; Reset viewport restores the opening camera. Collapsing the inspector keeps the camera center and zoom.
+- **Playback:** Use Play to start and scrub to pause at a position. Restart returns to 1950 and keeps the previous play/pause state. The inspector also controls duration, loop playback (off by default), and visible count, and links to the dataset source. On narrow screens the inspector starts collapsed and docks below the canvas when opened.
 
 ## Verify and preview
 
@@ -31,7 +35,7 @@ npm run build -- --outDir .preview/ranking
 npm run preview -- --outDir .preview/ranking --port 4191 --strictPort
 ```
 
-Edits, HMR, and normal `dist` builds do not change this preview. Review a new build in a separate output directory and port if an older snapshot must remain available. Reloading a tab resets its playhead and settings. This single-lab setup has no live-update notices or per-tab auto-apply. Use separate Git worktrees and ports for independent source edits; a snapshot protects browser state, not the working tree.
+Edits, HMR, and normal `dist` builds do not change this preview. Review a new build in a separate output directory and port if an older snapshot must remain available. Reloading a tab resets its camera, playhead and settings. This single-lab setup has no live-update notices or per-tab auto-apply. Use separate Git worktrees and ports for independent source edits; a snapshot protects browser state, not the working tree.
 
 ## Deploy
 

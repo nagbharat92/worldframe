@@ -8,20 +8,27 @@ The long-term workflow is research → data validation → creative composition 
 
 ## Architecture and decisions
 
-| Layer | V0.1 responsibility |
+| Layer | Responsibility |
 |---|---|
 | Dataset | Pinned CSV and metadata under `data/source/`; a reproducible JSON transform in `public/data/`; typed validation and loading in `src/datasets/`. |
 | Component | `src/components/ranking/` computes a ranked frame and renders SVG bars and labels. |
 | Template | `population-ranking@0.1.0` owns the 9:16 arrangement, fixed population scale, year and source placement. It accepts props and has no inspector, playback state or wall clock. |
 | Episode | `src/episodes/population-history.ts` identifies the dataset and template version and sets title, attribution and initial playback/visibility settings. |
+| Workspace | `src/workspace/` provides the shared navigable canvas, artboard arrangement/selection, viewport camera and inspector shell for all Labs. A lab supplies compositions and its own inspector sections. |
 | Publication | `.github/workflows/pages.yml` publishes the static lab on GitHub Pages. There is no general publishing engine. |
 
 Use React, TypeScript, Vite, HTML, CSS and SVG. Reproduce a frame from the pinned dataset revision, template version, episode configuration and normalized playhead. The lab converts elapsed time into a playhead; ranks and motion never depend on earlier frames. Browser font rendering can differ across platforms; deterministic frame values are not a promise of pixel-identical rendering across browsers.
 
+All Worldframe Labs display compositions inside artboards on the shared canvas. An artboard describes its ID, display name, output size, derived aspect ratio, automatically arranged position and composition reference. Selection and camera state belong to the workspace. Neither changes the output dimensions, episode settings, dataset or playhead. All application and creative controls live in the inspector; the canvas is for navigation and artboard selection, not direct creative editing. Future artboards can use the same episode, dataset and playback timeline while having independent layouts. The lab owns the shared playhead, not the artboards.
+
 ## Milestones and current implementation
 
 1. **V0.1 foundation:** one Ranking Lab, one real dataset, one reusable renderer and template, a shared timeline, source documentation, regression tests and a static Pages workflow.
-2. **Proposed next pass:** creative director reviews rank crossings, labels and pacing against a handful of fixed historical frames before approving a reusable ranking template.
-3. **Later, not scheduled:** additional story formats, editorial automation, recording and publishing. Do not design infrastructure for these until requirements justify it.
+2. **V0.2 canvas and workspace:** one automatically arranged 1080 × 1920 portrait artboard, pan and zoom, fit and reset, a collapsible inspector with the full playback controls, and a provisional globe favicon. The existing ranking template and data are unchanged.
 
-No final visual identity or motion language is approved. No accounts, database, authentication, recording, social integrations, research agents, auto-generated episodes, other visualization engines or keyframe editor are in V0.1. Server-side jobs, private data and credentials stay outside the public build.
+### Deferred and not approved
+
+- Additional output formats (4:5, 1:1, 16:9 and custom dimensions), multi-artboard synchronized playback in the UI and per-artboard layout configurations. No artboard-specific creative overrides in V0.2.
+- No direct artboard movement or resizing, layer panel, element editing or keyframe editor.
+- No new chart types, final composition styling, visual identity or motion language. The creative director retains approval of reusable creative rules; automated production uses those rules rather than inventing them.
+- No audio, recording, publishing automation, accounts, databases, social integrations, research agents or auto-generated episodes in this pass. Server-side jobs, private data and credentials stay outside the public build.

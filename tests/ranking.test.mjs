@@ -62,3 +62,9 @@ test('timeline uses elapsed time, clamps endpoints, and samples arbitrary positi
   assert.equal(yearAt(1950, 2023, 0.5), 1986.5);
   assert.equal(yearAt(1950, 2023, 2), 2023);
 });
+
+test('looping uses elapsed time across one or more wraps without accumulating drift', () => {
+  assert.equal(progressAt(0.75, 2999, 12000, true), 0.75 + 2999 / 12000);
+  assert.equal(progressAt(0.75, 3000, 12000, true), 0);
+  assert.equal(progressAt(0.75, 30000, 12000, true), 0.25);
+});
