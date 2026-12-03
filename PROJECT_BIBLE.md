@@ -11,9 +11,10 @@ The long-term workflow is research → data validation → creative composition 
 | Layer | Responsibility |
 |---|---|
 | Dataset | Pinned CSV and metadata under `data/source/`; a reproducible JSON transform in `public/data/`; typed validation and loading in `src/datasets/`. |
-| Component | `src/components/ranking/` computes a ranked frame and renders SVG bars and labels. |
-| Template | `population-ranking@0.1.0` owns the 9:16 arrangement, fixed population scale, year and source placement. It accepts props and has no inspector, playback state or wall clock. |
-| Episode | `src/episodes/population-history.ts` identifies the dataset and template version and sets title, attribution and initial playback/visibility settings. |
+| Component | `src/components/ranking/` computes ranked frames and provides a dataset-independent row renderer with a generic optional identity slot. |
+| Template | `population-ranking@0.3.0` maps population values, units and optional flags into reusable rows. It owns the fixed population scale, year and source placement, and has no inspector, playback state or wall clock. |
+| Creative configuration | `src/components/ranking/creative.ts` defines the validated, JSON-serializable `schemaVersion: 1` contract for layout, visibility, identity, style and typography. It has no dataset, episode, playhead or camera state. Future production should consume approved configurations through this contract. |
+| Episode | `src/episodes/population-history.ts` identifies the dataset and template version and sets title, attribution and initial playback settings. |
 | Workspace | `src/workspace/` provides the shared navigable canvas, artboard arrangement/selection, viewport camera and inspector shell for all Labs. A lab supplies compositions and its own inspector sections. |
 | Publication | `.github/workflows/pages.yml` publishes the static lab on GitHub Pages. There is no general publishing engine. |
 
@@ -26,6 +27,7 @@ All Worldframe Labs display compositions inside artboards on the shared canvas. 
 1. **V0.1 foundation:** one Ranking Lab, one real dataset, one reusable renderer and template, a shared timeline, source documentation, regression tests and a static Pages workflow.
 2. **V0.2 canvas and workspace:** one automatically arranged 1080 × 1920 portrait artboard, pan and zoom, fit and reset, a collapsible inspector with the full playback controls, and a provisional globe favicon. The existing ranking template and data are unchanged.
 3. **V0.2.1 workspace UI:** full-height shell without a header, a viewport-only toolbar, and a playback-first inspector. Composition and timeline behavior are unchanged.
+4. **V0.3 ranking authoring:** persistent playback above Layout, Style, Motion and Data tabs, independently scrolling properties, and live parameter-driven ranking rows. The palette, geometry limits and default configuration are authoring decisions, not approved production templates. Settings are in-memory for this pass; serialization is a code contract, not a save/load or publishing UI.
 
 ### Deferred and not approved
 

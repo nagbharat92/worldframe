@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from './Icons';
+import { InspectorTabs, type InspectorTab } from './InspectorTabs';
 import { useCanvasNavigation } from './useCanvasNavigation';
 import { artboardBounds, aspectRatio, fitCamera, MAX_ZOOM, MIN_ZOOM, zoomCamera,
   type Artboard, type Camera } from './viewport';
@@ -9,16 +10,14 @@ interface LabWorkspaceProps {
   artboards: readonly Artboard[];
   renderComposition: (artboard: Artboard) => ReactNode;
   playback: ReactNode;
-  compositionControls: ReactNode;
-  datasetControls: ReactNode;
+  tabs: readonly InspectorTab[];
 }
 
 function artboardDetails(board: Artboard) {
   return `${aspectRatio(board)} · ${board.width} × ${board.height}`;
 }
 
-export function LabWorkspace({ title, artboards, renderComposition, playback, compositionControls,
-  datasetControls }: LabWorkspaceProps) {
+export function LabWorkspace({ title, artboards, renderComposition, playback, tabs }: LabWorkspaceProps) {
   const inspectorId = useId();
   const gestureHelpId = useId();
   const [inspectorOpen, setInspectorOpen] = useState(() => !window.matchMedia('(max-width: 760px)').matches);
@@ -111,19 +110,19 @@ export function LabWorkspace({ title, artboards, renderComposition, playback, co
       </div>
       <aside id={inspectorId} className="inspector" hidden={!inspectorOpen} aria-label="Inspector">
         {playback}
-        {compositionControls}
-        <section aria-labelledby={`${inspectorId}-artboards`}>
-          <h2 id={`${inspectorId}-artboards`}>Artboards</h2>
-          <div className="artboard-list">
-            {artboards.map(board => (
-              <button type="button" className="panel-button artboard-option" key={board.id}
-                aria-pressed={board.id === selectedId} onClick={() => select(board.id)}>
-                <span>{board.name}</span><span>{artboardDetails(board)}</span>
-              </button>
-            ))}
-          </div>
-        </section>
-        {datasetControls}
+        <InspectorTabs tabs={tabs}>
+          <details className="inspector-artboards">
+            <summary><span>Artboards</span><span className="group-meta">{selected?.name ?? `${artboards.length}`}</span></summary>
+            <div className="artboard-list">
+              {artboards.map(board => (
+                <button type="button" className="panel-button artboard-option" key={board.id}
+                  aria-pressed={board.id === selectedId} onClick={() => select(board.id)}>
+                  <span>{board.name}</span><span>{artboardDetails(board)}</span>
+                </button>
+              ))}
+            </div>
+          </details>
+        </InspectorTabs>
       </aside>
     </div>
   );

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { defaultRankingCreative, type RankingCreative } from '../../components/ranking/creative';
 import { loadPopulation, populationSource, type PopulationDataset } from '../../datasets/population';
 import { populationEpisode as episode } from '../../episodes/population-history';
 import { PopulationRanking } from '../../templates/population-ranking/PopulationRanking';
@@ -7,6 +8,7 @@ import { useTimeline } from '../../timeline/useTimeline';
 import { Icon } from '../../workspace/Icons';
 import { LabWorkspace } from '../../workspace/LabWorkspace';
 import { arrangeArtboards } from '../../workspace/viewport';
+import { LayoutControls, StyleControls } from './CreativeControls';
 
 type DatasetState = { status: 'loading' } | { status: 'ready'; dataset: PopulationDataset }
   | { status: 'error'; message: string };
@@ -21,7 +23,7 @@ function formatTime(seconds: number) {
 }
 
 export function RankingLab() {
-  const [visibleCount, setVisibleCount] = useState<number>(episode.visibleCount.initial);
+  const [creative, setCreative] = useState(defaultRankingCreative);
   const [attempt, setAttempt] = useState(0);
   const [data, setData] = useState<DatasetState>({ status: 'loading' });
   const timeline = useTimeline(episode.duration.initial);
@@ -46,9 +48,16 @@ export function RankingLab() {
     setAttempt(value => value + 1);
   }
 
+  function updateCreative<G extends Exclude<keyof RankingCreative, 'schemaVersion'>, K extends keyof RankingCreative[G]>(
+    group: G, key: K, value: RankingCreative[G][K],
+  ) {
+    setCreative(current => current[group][key] === value ? current
+      : { ...current, [group]: { ...current[group], [key]: value } });
+  }
+
   const composition = dataset
     ? <PopulationRanking dataset={dataset} progress={timeline.progress}
-        visibleCount={visibleCount} title={episode.title} attribution={episode.attribution} />
+        creative={creative} title={episode.title} attribution={episode.attribution} />
     : <div className="preview-message" role={data.status === 'loading' ? 'status' : 'alert'}>
         {data.status === 'loading' ? 'Loading population data…' : 'Population data could not load.'}
       </div>;
@@ -99,16 +108,6 @@ export function RankingLab() {
         </div>
       </section>
   );
-  const compositionControls = (
-      <section aria-labelledby="composition-heading">
-        <h2 id="composition-heading">Composition</h2>
-        <label className="control-label" htmlFor="visible-count">
-          Visible countries and areas <output htmlFor="visible-count">{visibleCount}</output>
-        </label>
-        <input id="visible-count" type="range" min={episode.visibleCount.min} max={episode.visibleCount.max}
-          value={visibleCount} onChange={event => setVisibleCount(event.currentTarget.valueAsNumber)} />
-      </section>
-  );
   const datasetControls = (
       <section aria-labelledby="dataset-heading">
         <h2 id="dataset-heading">Dataset</h2>
@@ -129,11 +128,30 @@ export function RankingLab() {
         <a className="source-link" href={populationSource.url} target="_blank" rel="noreferrer">
           View source <Icon name="external" />
         </a>
+        <p className="control-hint">Flags are present-day identity markers, not historical flags.</p>
+        <a className="source-link" href={`${import.meta.env.BASE_URL}flags/LICENSE`} target="_blank" rel="noreferrer">
+          Flag asset license <Icon name="external" />
+        </a>
       </section>
   );
+  const resetCreative = <button type="button" className="panel-button creative-reset" disabled={creative === defaultRankingCreative}
+    onClick={() => setCreative(defaultRankingCreative)}>Reset creative settings</button>;
   return (
-    <LabWorkspace title="Ranking Lab" artboards={artboards} playback={playback} compositionControls={compositionControls}
-      datasetControls={datasetControls}
+    <LabWorkspace title="Ranking Lab" artboards={artboards} playback={playback}
+      tabs={[
+        { id: 'layout', label: 'Layout', content: <>
+          {resetCreative}
+          <LayoutControls creative={creative} update={updateCreative} />
+        </> },
+        { id: 'style', label: 'Style', content: <>
+          {resetCreative}
+          <StyleControls creative={creative} update={updateCreative} />
+        </> },
+        { id: 'motion', label: 'Motion', content: <p className="control-hint">
+          Rank transitions and value interpolation use the timeline above. There are no editable motion properties.
+        </p> },
+        { id: 'data', label: 'Data', content: datasetControls },
+      ]}
       renderComposition={board => board.compositionId === episode.template ? composition : null} />
   );
 }

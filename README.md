@@ -15,7 +15,8 @@ Open [http://127.0.0.1:5173/worldframe/](http://127.0.0.1:5173/worldframe/).
 
 - **Canvas:** Scroll or hold Space and drag to pan. Arrow keys pan when the canvas is focused. Pinch on supported trackpads or use Ctrl/⌘ + scroll for cursor-centered zoom. Select the artboard on the canvas or in the inspector.
 - **Viewport:** The bottom-center toolbar zooms around the canvas center, fits the selected or all artboards clear of the toolbar, and resets to the opening camera. Showing or hiding the inspector keeps the camera center and zoom.
-- **Playback:** The inspector opens with playback controls and the current year, elapsed time and total duration. Use Play to start and scrub to pause at a position. Restart returns to 1950 and keeps the previous play/pause state. Loop playback is off by default. Composition, Artboards and Dataset follow Playback. On narrow screens the inspector starts collapsed and docks below the canvas when opened.
+- **Playback:** The inspector keeps playback, the current year, and elapsed and total time visible above its tabs. Use Play to start and scrub to pause at a position. Restart returns to 1950 and keeps the previous play/pause state. Loop playback is off by default. On narrow screens the inspector starts collapsed and generally docks below the canvas; short landscape windows dock it beside the canvas.
+- **Authoring:** Layout adjusts row anatomy and alignment, visibility and flags. Style adjusts color and typography. Both tabs can reset the whole creative configuration without changing playback or the camera. Motion describes the existing behavior; Data lists sources and methodology. Expand Artboards below the tabs to manage the current selection. Changes are live and are not saved across reloads.
 
 ## Verify and preview
 
@@ -42,3 +43,4 @@ Edits, HMR, and normal `dist` builds do not change this preview. Review a new bu
 Pages serves `dist` at [https://nagbharat92.github.io/worldframe/](https://nagbharat92.github.io/worldframe/). Vite builds with the `/worldframe/` base path. In GitHub, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. The official Pages workflow runs on pushes to `main` and can be dispatched manually from **Actions → Deploy Worldframe to Pages → Run workflow** on `main`. Check both jobs and load the public URL; a successful build alone does not establish that it deployed.
 
 See [Project Bible](PROJECT_BIBLE.md), [Design Bible](DESIGN_BIBLE.md), [Editorial Bible](EDITORIAL_BIBLE.md), and [Agent Guide](AGENT_GUIDE.md). The [data notes](data/README.md) give exact provenance, licensing and transformation details.
+The [flag asset notes](public/flags/README.md) document the pinned, MIT-licensed `country-flag-icons` files and entity-code coverage.

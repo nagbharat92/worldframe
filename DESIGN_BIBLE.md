@@ -8,7 +8,7 @@ The creative director designs and approves hierarchy, composition, motion behavi
 
 - Use the full browser viewport for the canvas and docked inspector. Do not add a global header, title strip or in-app branding. Dock the independently scrollable inspector on the right, or below the canvas on narrow screens so neither area obscures the other.
 - Place a compact, bottom-center viewport toolbar over the canvas. It is fixed to the viewport, not the artboards, and contains only navigation and inspector visibility controls. Fit keeps artboards clear of the toolbar.
-- Lead with playback at the top of the inspector. Keep all creative parameters in the inspector, not on the canvas or in the viewport toolbar.
+- Keep playback visible at the top of an open inspector. Contextual tabs sit below it; tab content scrolls independently. Keep compact, collapsible artboard management below playback. Creative parameters belong in the inspector, not on the canvas or in the viewport toolbar.
 - Establish hierarchy through spacing, typography and tonal graphite surfaces. Prefer filled controls over outlines. Use subtle artboard labels and selection cues outside rendered content. Keep controls labeled and keyboard operable, with visible keyboard focus and no persistent focus ring on ordinary pointer interaction.
 - The canvas is navigable, not editable. Use it to pan, zoom and select artboards. Initial placement is automatic. Keep movement direct, with no added inertia or animated reframing. Panel resizing preserves camera scale and the point at the center of the canvas.
 - Output dimensions and rendering are independent of the viewport. Future layouts can share one timeline for comparison, without putting creative controls or playback state inside the artboards.
@@ -17,5 +17,10 @@ The creative director designs and approves hierarchy, composition, motion behavi
 
 - Use a single linear bar scale across the timeline. Keep units on the chart, show the current year, identify interpolation, and leave room for source credit.
 - Start paused, with looping off. Scrubbing pauses playback. Restart goes to the first estimate without changing whether playback is active.
+- Author reusable ranking components through named, versioned parameters. Rows have a dataset-independent visual identity slot; flags and no image are the only current modes. Flags identify today's entity; they do not represent the flag used in the displayed year.
+- Layout and Style edits and their reset update in place without moving the viewport or restarting playback. Typography and geometry use the composition's 360 × 640 design coordinate space, independent of canvas zoom. Preserve bar proportionality and attribution when a particular style requires tighter text fit.
+- The lab can compact rows to fit crowded artboards and ellipsize long names while retaining the full name and exact value in each row's accessible label and tooltip. In the inside arrangement, values stay in a separate column after the bar; the bar gets a minimum height for its label, and labels move beside fills too short to hold them. Text falls back to black or white if the chosen color cannot reach 4.5:1 contrast on its surface. Entity colors use a fixed, reusable palette and are not guaranteed unique.
+- At rank crossings, labels that would overprint another row can briefly hide in the preview. The rank, bar and playhead calculations are unchanged, and the full row description remains accessible.
+- The Motion tab does not add timing or animation controls. The human creative director approves templates; production automation may apply approved parameters but does not choose or publish a creative template on its own.
 
 The existing composition uses provisional type, spacing, grayscale tracks and bars. The V0.2 globe favicon is also provisional. Neither constitutes an approved brand kit, motion style guide or decision about future public content.

@@ -1,0 +1,25 @@
+.chart-label,
+.chart-value-label {
+  overflow: hidden;
+}
+
+.chart-label-line {
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+
+.chart-label-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.chart-identity {
+  display: grid;
+  place-items: center;
+  flex: none;
+  overflow: hidden;
+}

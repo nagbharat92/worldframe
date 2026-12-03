@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 
 const target = process.argv[2] ?? 'http://127.0.0.1:4173/worldframe/';
@@ -15,6 +16,10 @@ const tools = page => page.getByRole('group', { name: 'Viewport controls' });
 const toggleInspector = page => tools(page).getByRole('button', { name: /^(Hide|Show) inspector$/ });
 const ready = page => page.getByRole('button', { name: 'Play', exact: true })
   .and(page.locator('button:enabled')).waitFor();
+const tab = (page, name) => page.getByRole('tab', { name, exact: true });
+const panel = (page, name) => page.getByRole('tabpanel', { name, exact: true });
+const clippedValues = page => page.locator('.chart-value').evaluateAll(nodes =>
+  nodes.filter(node => node.scrollWidth > node.clientWidth + 1).map(node => node.textContent));
 
 function near(actual, expected, message) {
   assert.ok(Math.abs(actual - expected) < 0.1, `${message}: ${actual} vs ${expected}`);
@@ -45,6 +50,12 @@ try {
   await desktop.clock.install();
   assert.equal((await desktop.goto(target)).status(), 200);
   await ready(desktop);
+  await desktop.keyboard.press('Tab');
+  assert.ok(await canvas(desktop).locator('.canvas-focus').isVisible());
+  assert.equal(await canvas(desktop).evaluate(node => getComputedStyle(node).outlineStyle), 'none');
+  await desktop.keyboard.press('Tab');
+  assert.equal(await tools(desktop).getByRole('button', { name: 'Zoom out' })
+    .evaluate(node => node.matches(':focus-visible') && getComputedStyle(node).outlineStyle === 'solid'), true);
   const toolbar = await checkDock(desktop, 1440, 900);
   assert.equal(await desktop.title(), 'Ranking Lab | Worldframe');
   const favicon = await desktop.locator('link[rel=icon]').getAttribute('href');
@@ -59,11 +70,25 @@ try {
     return image.naturalWidth > 0;
   }), true);
   assert.equal(await rows(desktop).count(), 8);
+  assert.deepEqual(await clippedValues(desktop), []);
   assert.equal(await rows(desktop).first().getAttribute('data-country'), 'CHN');
   const initialChinaWidth = Number(await rows(desktop).first().locator('.chart-bar').getAttribute('width'));
   assert.equal(await year(desktop).textContent(), '1950');
-  assert.equal(await desktop.getByRole('link', { name: 'View source' }).getAttribute('href'),
+  await tab(desktop, 'Data').click();
+  assert.equal(await panel(desktop, 'Data').getByRole('link', { name: 'View source' }).getAttribute('href'),
     'https://ourworldindata.org/grapher/population-unwpp');
+  const flagLicense = await panel(desktop, 'Data').getByRole('link', { name: 'Flag asset license' }).getAttribute('href');
+  const license = await desktop.request.get(new URL(flagLicense, target).href);
+  assert.equal(license.status(), 200);
+  assert.match(await license.text(), /MIT License/);
+  await tab(desktop, 'Data').press('Home');
+  assert.equal(await tab(desktop, 'Layout').getAttribute('aria-selected'), 'true');
+  await tab(desktop, 'Layout').press('ArrowRight');
+  assert.ok(await panel(desktop, 'Style').isVisible());
+  await tab(desktop, 'Style').press('ArrowRight');
+  assert.ok(await panel(desktop, 'Motion').isVisible());
+  assert.ok(await desktop.getByRole('button', { name: 'Play', exact: true }).isEnabled());
+  await tab(desktop, 'Layout').click();
   const preview = await board(desktop).boundingBox();
   assert.ok(preview.y + preview.height < toolbar.y);
   assert.ok(Math.abs(preview.width / preview.height - 9 / 16) < 0.002);
@@ -71,20 +96,12 @@ try {
   assert.ok((await board(desktop).locator('.artboard-label').boundingBox()).y < preview.y);
   assert.equal(await canvas(desktop).locator('button, input, a').count(), 0);
   const inspector = desktop.getByRole('complementary', { name: 'Inspector' });
-  assert.deepEqual(await inspector.getByRole('heading').allTextContents(),
-    ['Playback', 'Composition', 'Artboards', 'Dataset']);
+  assert.deepEqual(await inspector.getByRole('tab').allTextContents(), ['Layout', 'Style', 'Motion', 'Data']);
   assert.equal(await inspector.getByLabel('Elapsed / total playback time').textContent(), '0:00 / 0:24');
   assert.equal(await tools(desktop).getByRole('button', { name: 'Play' }).count(), 0);
   if (process.env.WORLDFRAME_SCREENSHOT_DIR) {
     await desktop.screenshot({ path: `${process.env.WORLDFRAME_SCREENSHOT_DIR}/worldframe-desktop.png` });
   }
-
-  await desktop.keyboard.press('Tab');
-  assert.ok(await canvas(desktop).locator('.canvas-focus').isVisible());
-  assert.equal(await canvas(desktop).evaluate(node => getComputedStyle(node).outlineStyle), 'none');
-  await desktop.keyboard.press('Tab');
-  assert.equal(await tools(desktop).getByRole('button', { name: 'Zoom out' })
-    .evaluate(node => node.matches(':focus-visible') && getComputedStyle(node).outlineStyle === 'solid'), true);
 
   const timeline = desktop.getByRole('slider', { name: 'Timeline position' });
   await timeline.press('End');
@@ -104,6 +121,7 @@ try {
   const fitSelected = tools(desktop).getByRole('button', { name: 'Fit selected artboard' });
   const fitAll = tools(desktop).getByRole('button', { name: 'Fit all artboards' });
   const reset = tools(desktop).getByRole('button', { name: 'Reset viewport' });
+  await inspector.locator('.inspector-artboards summary').click();
   const option = inspector.getByRole('button', { name: /Portrait.*1080/ });
   const initialStage = await canvas(desktop).boundingBox();
   assert.equal(await option.getAttribute('aria-pressed'), 'true');
@@ -174,10 +192,17 @@ try {
   assert.equal(await inspector.getByLabel('Current year').textContent(), '1986');
   assert.equal(await inspector.getByLabel('Elapsed / total playback time').textContent(), '0:12 / 0:24');
 
-  await desktop.locator('#visible-count').press('End');
+  const visibleRows = panel(desktop, 'Layout').getByRole('slider', { name: 'Visible ranking rows' });
+  await visibleRows.press('End');
   assert.equal(await rows(desktop).count(), 12);
-  await desktop.locator('#visible-count').press('Home');
+  await visibleRows.press('Home');
   assert.equal(await rows(desktop).count(), 3);
+  const playbackBeforeScroll = await inspector.getByRole('region', { name: 'Playback' }).boundingBox();
+  await panel(desktop, 'Layout').locator('summary').filter({ hasText: /^Identity$/ }).click();
+  await panel(desktop, 'Layout').getByText('Flag', { exact: true }).scrollIntoViewIfNeeded();
+  assert.ok(await inspector.locator('.inspector-body').evaluate(node => node.scrollTop > 0));
+  sameBox(await inspector.getByRole('region', { name: 'Playback' }).boundingBox(), playbackBeforeScroll,
+    'Playback stays fixed when creative controls scroll');
   await desktop.locator('#duration').press('Home');
   assert.equal(await timeline.inputValue(), '0.5');
   assert.equal(await inspector.getByLabel('Elapsed / total playback time').textContent(), '0:03 / 0:06');
@@ -222,10 +247,194 @@ try {
   await desktop.clock.runFor(6500);
   await ready(desktop);
   assert.equal(await timeline.inputValue(), '1');
+  await tab(desktop, 'Layout').click();
+  const layout = panel(desktop, 'Layout');
+  const numeric = (activePanel, name, value) => activePanel
+    .getByRole('spinbutton', { name: `${name} value`, exact: true }).fill(String(value));
+  const choose = (activePanel, label) => activePanel.getByText(label, { exact: true }).click();
+  const group = (activePanel, label) => activePanel.locator('summary').filter({ hasText: new RegExp(`^${label}$`) });
+  const china = desktop.locator('[data-country=CHN]');
+  const chart = desktop.locator('.ranking-composition');
+  const creativeCamera = await board(desktop).boundingBox();
+  const activePosition = await timeline.inputValue();
+  await layout.getByRole('button', { name: 'Reset creative settings' }).click();
+  const defaultAtEnd = await fingerprint();
+  assert.equal(await rows(desktop).count(), 8);
+  assert.equal(await layout.getByRole('spinbutton', { name: 'Identity size value' }).count(), 0);
+  const paddingEntry = layout.getByRole('spinbutton', { name: 'Horizontal padding value' });
+  await paddingEntry.fill('999');
+  assert.equal(await layout.getByRole('slider', { name: 'Horizontal padding', exact: true }).inputValue(), '30');
+  await paddingEntry.press('Enter');
+  assert.equal(await paddingEntry.inputValue(), '54');
+  await choose(layout, 'Flag');
+  assert.ok(await layout.getByRole('spinbutton', { name: 'Identity size value' }).isVisible());
+  const chinaFlag = china.locator('image, img');
+  assert.equal(await chinaFlag.count(), 1);
+  const flagSrc = await chinaFlag.evaluate(node => node.getAttribute('href') ?? node.getAttribute('src'));
+  assert.equal(flagSrc, '/worldframe/flags/CN.svg');
+  const flagResponse = await desktop.request.get(new URL(flagSrc, target).href);
+  assert.equal(flagResponse.status(), 200);
+  assert.match(flagResponse.headers()['content-type'], /image\/svg\+xml/);
+  await choose(layout, 'None');
+  assert.equal(await chinaFlag.count(), 0);
+  assert.equal(await layout.getByRole('spinbutton', { name: 'Identity size value' }).count(), 0);
+  await choose(layout, 'Flag');
+  await group(layout, 'Visibility').click();
+  for (const [label, selector] of [
+    ['Rank position', '.chart-rank'], ['Entity name', '.chart-country'], ['Numerical value', '.chart-value'],
+    ['Entity identity', 'image, img'], ['Background track', '.chart-track'],
+  ]) {
+    const control = layout.getByRole('checkbox', { name: label, exact: true });
+    const before = await china.locator(selector).count();
+    assert.ok(before > 0, `${label} initially rendered`);
+    await control.uncheck();
+    assert.equal(await china.locator(selector).count(), 0, `${label} independently hidden`);
+    assert.equal(await china.locator('.chart-bar').count(), 1);
+    await control.check();
+    assert.equal(await china.locator(selector).count(), before);
+  }
+  await numeric(layout, 'Vertical padding', 46);
+  await numeric(layout, 'Section spacing', 32);
+  await numeric(layout, 'Visible ranking rows', 12);
+  await numeric(layout, 'Row spacing', 20);
+  await numeric(layout, 'Bar height', 20);
+  await numeric(layout, 'Internal spacing', 12);
+  await numeric(layout, 'Identity size', 24);
+  await numeric(layout, 'Identity corner radius', 10);
+  await numeric(layout, 'Identity spacing', 12);
+  assert.equal(await rows(desktop).count(), 12);
+  assert.equal(await timeline.inputValue(), activePosition);
+  sameBox(await board(desktop).boundingBox(), creativeCamera, 'Creative edits preserve camera');
+  assert.notDeepEqual(await fingerprint(), defaultAtEnd);
+  await tab(desktop, 'Style').click();
+  const style = panel(desktop, 'Style');
+  await style.getByLabel('Background color').fill('#151a22');
+  assert.equal(await chart.evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(21, 26, 34)');
+  await style.getByLabel('Primary text color').fill('#eee3dd');
+  await style.getByLabel('Secondary text color').fill('#dedac9');
+  await choose(style, 'By entity');
+  assert.equal(await style.getByLabel('Single bar color').count(), 0);
+  await numeric(style, 'Bar corner radius', 12);
+  await numeric(style, 'Background track opacity', 25);
+  await group(style, 'Typography').click();
+  for (const [name, value] of [
+    ['Entity name size', 20], ['Entity name weight', 800], ['Numerical value size', 19],
+    ['Numerical value weight', 800], ['Rank indicator size', 16], ['Rank indicator weight', 800],
+  ]) await numeric(style, name, value);
+  const appearance = async () => ({
+    fill: await china.locator('.chart-bar').evaluate(node => getComputedStyle(node).fill),
+    flag: await chinaFlag.evaluate(node => node.getAttribute('href') ?? node.getAttribute('src')),
+  });
+  const entityAppearance = await appearance();
+  await timeline.press('Home');
+  assert.equal(await rows(desktop).first().getAttribute('data-country'), 'CHN');
+  assert.deepEqual(await appearance(), entityAppearance);
+  await timeline.press('End');
+  assert.equal(await rows(desktop).first().getAttribute('data-country'), 'IND');
+  assert.deepEqual(await appearance(), entityAppearance);
+  await tab(desktop, 'Layout').click();
+  for (const [label, arrangement] of [['Inside bar', 'inside'], ['Before bar', 'inline'], ['Above bar', 'above']]) {
+    await choose(layout, label);
+    assert.equal(await chart.getAttribute('data-arrangement'), arrangement);
+    const proportions = await rows(desktop).evaluateAll(elements => elements.map(node => {
+      const bar = node.querySelector('.chart-bar');
+      const track = node.querySelector('.chart-track');
+      const value = node.querySelector('.chart-value-label');
+      const start = Number(bar.getAttribute('x'));
+      const width = Number(bar.getAttribute('width'));
+      if (node.getAttribute('data-label-placement') !== 'above' &&
+          Number(value.getAttribute('x')) < start + Number(track.getAttribute('width'))) {
+        throw new Error('Value overlaps the bar column');
+      }
+      if (node.getAttribute('data-label-placement') === 'inside') {
+        const label = node.querySelector('.chart-label');
+        const x = Number(label.getAttribute('x'));
+        if (x < start || x + Number(label.getAttribute('width')) > start + width + 1e-8) {
+          throw new Error('Inside label is outside its bar fill');
+        }
+      }
+      return width / Number(track.getAttribute('width'));
+    }));
+    assert.ok(Math.abs(proportions[0] - 1) < 1e-8, 'Largest population fills its scale');
+    const pinned = JSON.parse(readFileSync(new URL('../public/data/population-un-wpp-2024.json', import.meta.url), 'utf8'));
+    const chinaLast = pinned.entities.find(entity => entity.id === 'CHN').values.at(-1);
+    assert.ok(Math.abs(proportions[1] - chinaLast / 1_438_069_597) < 1e-8, 'China uses the fixed population scale');
+    assert.deepEqual(await clippedValues(desktop), [], 'Values remain fully visible at maximum font size');
+    assert.ok(await chart.evaluate(node => {
+      const year = node.querySelector('.chart-year').getBBox();
+      const status = node.querySelector('.chart-note').getBBox();
+      return year.x + year.width + 3 <= status.x;
+    }), 'Year and estimate status remain separate at maximum horizontal padding');
+    const boardBox = await chart.boundingBox();
+    for (const entry of await rows(desktop).all()) {
+      const box = await entry.boundingBox();
+      assert.ok(box.x >= boardBox.x - 1 && box.x + box.width <= boardBox.x + boardBox.width + 1);
+      assert.ok(box.y >= boardBox.y && box.y + box.height < boardBox.y + boardBox.height);
+    }
+    assert.equal(await chart.locator('.chart-source').count(), 2);
+    if (process.env.WORLDFRAME_SCREENSHOT_DIR) {
+      await fitAll.click();
+      await desktop.screenshot({ path: `${process.env.WORLDFRAME_SCREENSHOT_DIR}/worldframe-${arrangement}.png` });
+    }
+  }
+  const authored = await fingerprint();
+  await timeline.fill('0.4');
+  await timeline.press('End');
+  assert.deepEqual(await fingerprint(), authored);
+  const beforeReset = await board(desktop).boundingBox();
+  await layout.getByRole('button', { name: 'Reset creative settings' }).click();
+  assert.deepEqual(await fingerprint(), defaultAtEnd);
+  assert.equal(await timeline.inputValue(), '1');
+  sameBox(await board(desktop).boundingBox(), beforeReset, 'Creative reset preserves camera');
+  await desktop.getByRole('button', { name: 'Play', exact: true }).click();
+  await desktop.clock.runFor(600);
+  const beforeLiveEdit = Number(await timeline.inputValue());
+  await numeric(layout, 'Visible ranking rows', 10);
+  await desktop.clock.runFor(600);
+  assert.ok(await desktop.getByRole('button', { name: 'Pause', exact: true }).isEnabled());
+  assert.ok(Number(await timeline.inputValue()) > beforeLiveEdit);
+  await desktop.getByRole('button', { name: 'Pause', exact: true }).click();
+  assert.equal(await rows(desktop).count(), 10);
   for (const suffix of [/\/worldframe\/assets\/.+\.js$/, /\/worldframe\/assets\/.+\.css$/, /\/worldframe\/data\/.+\.json$/]) {
     assert.ok(responses.some(([url, code]) => suffix.test(url) && code === 200), `Missing 200 for ${suffix}: ${JSON.stringify(responses)}`);
   }
   assert.deepEqual(errors, []);
+
+  const fixture = JSON.parse(readFileSync(new URL('../public/data/population-un-wpp-2024.json', import.meta.url), 'utf8'));
+  fixture.entities = fixture.entities.slice(0, 12).map((entity, index) => ({
+    ...entity,
+    name: index === 11 ? 'A very long example entity with a multiword identity that cannot fit a short bar' : entity.name,
+    values: entity.values.map(() => index ? 100 - index : 1_000_000_000_000),
+  }));
+  await desktop.route(datasetPath, route => route.fulfill({ json: fixture }), { times: 1 });
+  await desktop.reload();
+  await ready(desktop);
+  await numeric(layout, 'Visible ranking rows', 12);
+  await numeric(layout, 'Horizontal padding', 54);
+  await numeric(layout, 'Row spacing', 20);
+  await numeric(layout, 'Internal spacing', 12);
+  await tab(desktop, 'Style').click();
+  await group(style, 'Typography').click();
+  await numeric(style, 'Entity name size', 20);
+  await numeric(style, 'Numerical value size', 19);
+  await tab(desktop, 'Layout').click();
+  const shortest = desktop.locator(`[data-country=${fixture.entities[11].id}]`);
+  for (const arrangement of ['Inside bar', 'Before bar', 'Above bar']) {
+    await choose(layout, arrangement);
+    assert.equal(await shortest.locator('.chart-country').count(), 1);
+    assert.match(await shortest.getAttribute('aria-label'), /A very long example entity.*89 people/);
+    if (arrangement === 'Inside bar') {
+      assert.equal(await shortest.getAttribute('data-label-placement'), 'after-bar');
+      assert.equal(await rows(desktop).first().getAttribute('data-label-placement'), 'inside');
+    }
+    const bar = Number(await shortest.locator('.chart-bar').getAttribute('width'));
+    const track = Number(await shortest.locator('.chart-track').getAttribute('width'));
+    assert.ok(Math.abs(bar / track - 89 / 1_000_000_000_000) < 1e-12, 'A short bar stays true to its value');
+    assert.match(await rows(desktop).first().getAttribute('aria-label'), /1,000,000,000,000 people/);
+    assert.deepEqual(await clippedValues(desktop), []);
+  }
+  assert.deepEqual(errors, []);
+  await desktop.close();
 
   const mobile = await browser.newPage({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true });
   let releaseDataset;
@@ -246,13 +455,15 @@ try {
   assert.ok(await mobile.getByRole('button', { name: 'Play', exact: true }).isDisabled());
   releaseDataset();
   await mobile.getByRole('alert').waitFor();
+  await tab(mobile, 'Data').click();
   await mobile.getByRole('button', { name: 'Try again' }).click();
   await ready(mobile);
   const smallerStage = await canvas(mobile).boundingBox();
   const drawer = await mobilePanel.boundingBox();
   assert.ok(smallerStage.height < mobileStage.height);
   near(smallerStage.y + smallerStage.height, drawer.y, 'Mobile split keeps inspector off canvas');
-  assert.ok(await mobilePanel.evaluate(node => node.scrollHeight > node.clientHeight && node.scrollTop > 0));
+  await tab(mobile, 'Layout').click();
+  assert.ok(await mobilePanel.locator('.inspector-body').evaluate(node => node.scrollHeight > node.clientHeight));
   await tools(mobile).getByRole('button', { name: 'Fit all artboards' }).click();
   const fitted = await board(mobile).boundingBox();
   assert.ok(fitted.y >= smallerStage.y && fitted.y + fitted.height <= drawer.y);
@@ -267,7 +478,7 @@ try {
   await mobileToggle.click();
   sameBox(await board(mobile).boundingBox(), fitted, 'Mobile camera survives reopening');
   if (process.env.WORLDFRAME_SCREENSHOT_DIR) {
-    await mobilePanel.evaluate(node => { node.scrollTop = 0; });
+    await mobilePanel.locator('.inspector-body').evaluate(node => { node.scrollTop = 0; });
     await mobile.screenshot({ path: `${process.env.WORLDFRAME_SCREENSHOT_DIR}/worldframe-mobile.png` });
   }
   for (const [width, height] of [[320, 480], [820, 400]]) {
@@ -276,7 +487,9 @@ try {
     await tools(mobile).getByRole('button', { name: 'Fit all artboards' }).click();
     const artboard = await board(mobile).boundingBox();
     assert.ok(artboard.y >= 0 && artboard.y + artboard.height < (await tools(mobile).boundingBox()).y);
-    assert.ok(await mobilePanel.evaluate(node => node.scrollHeight > node.clientHeight));
+    assert.ok(await mobilePanel.locator('.inspector-body').evaluate(node => node.clientHeight > 30 && node.scrollHeight > node.clientHeight));
+    const playback = await mobilePanel.getByRole('region', { name: 'Playback' }).boundingBox();
+    assert.ok(playback.y >= 0 && playback.y + playback.height <= height);
   }
   console.log(`Browser smoke passed at ${target}: responsive dock, keyboard and pointer focus, canvas, playback, assets, and mobile recovery.`);
 } finally {

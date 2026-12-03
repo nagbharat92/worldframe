@@ -7,6 +7,5 @@ export const populationEpisode = {
   template: rankingTemplateVersion,
   dataset: populationSource.id,
   attribution: ['UN World Population Prospects 2024', 'Processed by Our World in Data'] as const,
-  visibleCount: { initial: 8, min: 3, max: 12 },
   duration: { initial: 24, min: 6, max: 90, step: 1 },
 } as const;
