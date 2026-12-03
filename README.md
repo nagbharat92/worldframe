@@ -1,6 +1,6 @@
 # Worldframe · Ranking Lab
 
-A creative development tool for previewing a deterministic population ranking on a navigable canvas. V0.2 opens directly into Ranking Lab with one 1080 × 1920 portrait artboard.
+A creative development tool for previewing a deterministic population ranking on a navigable canvas. Ranking Lab opens with one 1080 × 1920 portrait artboard.
 
 ## Run locally
 
@@ -14,8 +14,8 @@ npm run dev
 Open [http://127.0.0.1:5173/worldframe/](http://127.0.0.1:5173/worldframe/).
 
 - **Canvas:** Scroll or hold Space and drag to pan. Arrow keys pan when the canvas is focused. Pinch on supported trackpads or use Ctrl/⌘ + scroll for cursor-centered zoom. Select the artboard on the canvas or in the inspector.
-- **Viewport:** The inspector's zoom buttons zoom around the canvas center. Fit selected and Fit all frame the current canvas area; Reset viewport restores the opening camera. Collapsing the inspector keeps the camera center and zoom.
-- **Playback:** Use Play to start and scrub to pause at a position. Restart returns to 1950 and keeps the previous play/pause state. The inspector also controls duration, loop playback (off by default), and visible count, and links to the dataset source. On narrow screens the inspector starts collapsed and docks below the canvas when opened.
+- **Viewport:** The bottom-center toolbar zooms around the canvas center, fits the selected or all artboards clear of the toolbar, and resets to the opening camera. Showing or hiding the inspector keeps the camera center and zoom.
+- **Playback:** The inspector opens with playback controls and the current year, elapsed time and total duration. Use Play to start and scrub to pause at a position. Restart returns to 1950 and keeps the previous play/pause state. Loop playback is off by default. Composition, Artboards and Dataset follow Playback. On narrow screens the inspector starts collapsed and docks below the canvas when opened.
 
 ## Verify and preview
 

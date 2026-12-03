@@ -19,12 +19,13 @@ The long-term workflow is research → data validation → creative composition 
 
 Use React, TypeScript, Vite, HTML, CSS and SVG. Reproduce a frame from the pinned dataset revision, template version, episode configuration and normalized playhead. The lab converts elapsed time into a playhead; ranks and motion never depend on earlier frames. Browser font rendering can differ across platforms; deterministic frame values are not a promise of pixel-identical rendering across browsers.
 
-All Worldframe Labs display compositions inside artboards on the shared canvas. An artboard describes its ID, display name, output size, derived aspect ratio, automatically arranged position and composition reference. Selection and camera state belong to the workspace. Neither changes the output dimensions, episode settings, dataset or playhead. All application and creative controls live in the inspector; the canvas is for navigation and artboard selection, not direct creative editing. Future artboards can use the same episode, dataset and playback timeline while having independent layouts. The lab owns the shared playhead, not the artboards.
+All Worldframe Labs display compositions inside artboards on the shared canvas. An artboard describes its ID, display name, output size, derived aspect ratio, automatically arranged position and composition reference. Selection and camera state belong to the workspace. Neither changes the output dimensions, episode settings, dataset or playhead. Playback and creative controls live in the inspector. The floating viewport toolbar is for navigation and inspector visibility; canvas interaction is limited to navigation and artboard selection, not direct creative editing. Future artboards can use the same episode, dataset and playback timeline while having independent layouts. The lab owns the shared playhead, not the artboards.
 
 ## Milestones and current implementation
 
 1. **V0.1 foundation:** one Ranking Lab, one real dataset, one reusable renderer and template, a shared timeline, source documentation, regression tests and a static Pages workflow.
 2. **V0.2 canvas and workspace:** one automatically arranged 1080 × 1920 portrait artboard, pan and zoom, fit and reset, a collapsible inspector with the full playback controls, and a provisional globe favicon. The existing ranking template and data are unchanged.
+3. **V0.2.1 workspace UI:** full-height shell without a header, a viewport-only toolbar, and a playback-first inspector. Composition and timeline behavior are unchanged.
 
 ### Deferred and not approved
 

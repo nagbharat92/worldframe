@@ -8,34 +8,39 @@ interface LabWorkspaceProps {
   title: string;
   artboards: readonly Artboard[];
   renderComposition: (artboard: Artboard) => ReactNode;
-  children: ReactNode;
+  playback: ReactNode;
+  compositionControls: ReactNode;
+  datasetControls: ReactNode;
 }
 
 function artboardDetails(board: Artboard) {
   return `${aspectRatio(board)} · ${board.width} × ${board.height}`;
 }
 
-export function LabWorkspace({ title, artboards, renderComposition, children }: LabWorkspaceProps) {
+export function LabWorkspace({ title, artboards, renderComposition, playback, compositionControls,
+  datasetControls }: LabWorkspaceProps) {
   const inspectorId = useId();
   const gestureHelpId = useId();
   const [inspectorOpen, setInspectorOpen] = useState(() => !window.matchMedia('(max-width: 760px)').matches);
   const [selectedId, select] = useState<string | null>(artboards[0]?.id ?? null);
   const selected = artboards.find(board => board.id === selectedId);
   const canvas = useRef<HTMLElement>(null);
+  const toolbar = useRef<HTMLDivElement>(null);
   const home = useRef<Camera>(null);
   const [camera, setCamera] = useState<Camera | null>(null);
   const { className, ...navigation } = useCanvasNavigation(canvas, setCamera, select);
 
   useLayoutEffect(() => {
     const node = canvas.current;
-    if (!node || home.current || artboards.length === 0) return;
-    const initial = fitCamera(node.getBoundingClientRect(), artboardBounds(artboards));
+    const tools = toolbar.current;
+    if (!node || !tools || home.current || artboards.length === 0) return;
+    const initial = frameArtboards(node, tools, artboards);
     home.current = initial;
     setCamera(initial);
   }, [artboards]);
 
   function fit(boards: readonly Artboard[]) {
-    if (canvas.current) setCamera(fitCamera(canvas.current.getBoundingClientRect(), artboardBounds(boards)));
+    if (canvas.current && toolbar.current) setCamera(frameArtboards(canvas.current, toolbar.current, boards));
   }
 
   function zoomBy(factor: number) {
@@ -45,23 +50,16 @@ export function LabWorkspace({ title, artboards, renderComposition, children }: 
   const zoom = camera?.zoom ?? 1;
   const x = -(camera?.center.x ?? 0) * zoom;
   const y = -(camera?.center.y ?? 0) * zoom;
+  const inspectorAction = inspectorOpen ? 'Hide inspector' : 'Show inspector';
   return (
-    <div className="lab">
-      <header className="lab-header">
-        <div className="lab-title">
-          <span className="product-name">Worldframe</span>
-          <span className="title-divider" aria-hidden="true" />
-          <h1>{title}</h1>
-        </div>
-        <button type="button" className="inspector-toggle" aria-controls={inspectorId}
-          aria-expanded={inspectorOpen} onClick={() => setInspectorOpen(open => !open)}>
-          <Icon name="panels" />
-          <span>Inspector</span>
-        </button>
-      </header>
-      <div className="workspace">
-        <main className={`stage${className}`} aria-label="Composition canvas" aria-describedby={gestureHelpId}
+    <div className="workspace">
+      <div className="canvas-dock">
+        <p id={gestureHelpId} className="sr-only">
+          Pan with the arrow keys, scroll, or Space and drag. Pinch or use Ctrl/⌘ + scroll to zoom.
+        </p>
+        <main className={`stage${className}`} aria-label={`${title} composition canvas`} aria-describedby={gestureHelpId}
           ref={canvas} tabIndex={0} {...navigation}>
+          <span className="canvas-focus" aria-hidden="true">Arrow keys to pan</span>
           <div className="canvas-plane" style={{ transform: `translate(${x}px, ${y}px)` }} hidden={!camera}>
             {artboards.map(board => (
               <div className="artboard" key={board.id} data-artboard-id={board.id}
@@ -80,45 +78,58 @@ export function LabWorkspace({ title, artboards, renderComposition, children }: 
             ))}
           </div>
         </main>
-        <aside id={inspectorId} className="inspector" hidden={!inspectorOpen} aria-label="Inspector">
-          <h2>Inspector</h2>
-          <section aria-labelledby={`${inspectorId}-artboards`}>
-            <h3 id={`${inspectorId}-artboards`}>Artboards</h3>
-            <div className="artboard-list">
-              {artboards.map(board => (
-                <button type="button" className="panel-button artboard-option" key={board.id}
-                  aria-pressed={board.id === selectedId} onClick={() => select(board.id)}>
-                  <span>{board.name}</span><span>{artboardDetails(board)}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-          <section aria-labelledby={`${inspectorId}-viewport`}>
-            <h3 id={`${inspectorId}-viewport`}>Viewport</h3>
-            <div className="zoom-row">
-              <button type="button" className="panel-button icon-button" aria-label="Zoom out"
-                disabled={!camera || zoom <= MIN_ZOOM} onClick={() => zoomBy(1 / 1.25)}>
-                <Icon name="minus" />
-              </button>
-              <output className="zoom-value" aria-label="Current zoom">{Math.round(zoom * 100)}%</output>
-              <button type="button" className="panel-button icon-button" aria-label="Zoom in"
-                disabled={!camera || zoom >= MAX_ZOOM} onClick={() => zoomBy(1.25)}>
-                <Icon name="plus" />
-              </button>
-            </div>
-            <div className="panel-actions">
-              <button type="button" className="panel-button" disabled={!camera || !selected}
-                onClick={() => selected && fit([selected])}>Fit selected</button>
-              <button type="button" className="panel-button" disabled={!camera || artboards.length === 0}
-                onClick={() => fit(artboards)}>Fit all</button>
-              <button type="button" className="panel-button" disabled={!camera}
-                onClick={() => setCamera(home.current)}>Reset viewport</button>
-            </div>
-            <p className="control-hint" id={gestureHelpId}>Scroll or hold Space and drag to pan. Pinch or use Ctrl/⌘ + scroll to zoom.</p>
-          </section>
-          {children}
-        </aside>
+        <div className="viewport-tools" role="group" aria-label="Viewport controls" ref={toolbar}>
+          <button type="button" aria-label="Zoom out" title="Zoom out"
+            disabled={!camera || zoom <= MIN_ZOOM} onClick={() => zoomBy(1 / 1.25)}>
+            <Icon name="minus" />
+          </button>
+          <output className="zoom-value" aria-label="Current zoom" aria-live="off"
+            title="Pinch or Ctrl/⌘ + scroll over the canvas to zoom.">{Math.round(zoom * 100)}%</output>
+          <button type="button" aria-label="Zoom in" title="Zoom in"
+            disabled={!camera || zoom >= MAX_ZOOM} onClick={() => zoomBy(1.25)}>
+            <Icon name="plus" />
+          </button>
+          <span className="tool-divider" aria-hidden="true" />
+          <button type="button" aria-label="Fit selected artboard" title="Fit selected artboard"
+            disabled={!camera || !selected} onClick={() => selected && fit([selected])}>
+            <Icon name="fitSelection" />
+          </button>
+          <button type="button" aria-label="Fit all artboards" title="Fit all artboards"
+            disabled={!camera || artboards.length === 0} onClick={() => fit(artboards)}>
+            <Icon name="fitAll" />
+          </button>
+          <button type="button" aria-label="Reset viewport" title="Reset viewport"
+            disabled={!camera} onClick={() => setCamera(home.current)}>
+            <Icon name="home" />
+          </button>
+          <span className="tool-divider" aria-hidden="true" />
+          <button type="button" aria-label={inspectorAction} title={inspectorAction} aria-controls={inspectorId}
+            aria-expanded={inspectorOpen} onClick={() => setInspectorOpen(open => !open)}>
+            <Icon name="panels" />
+          </button>
+        </div>
       </div>
+      <aside id={inspectorId} className="inspector" hidden={!inspectorOpen} aria-label="Inspector">
+        {playback}
+        {compositionControls}
+        <section aria-labelledby={`${inspectorId}-artboards`}>
+          <h2 id={`${inspectorId}-artboards`}>Artboards</h2>
+          <div className="artboard-list">
+            {artboards.map(board => (
+              <button type="button" className="panel-button artboard-option" key={board.id}
+                aria-pressed={board.id === selectedId} onClick={() => select(board.id)}>
+                <span>{board.name}</span><span>{artboardDetails(board)}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+        {datasetControls}
+      </aside>
     </div>
   );
+}
+
+function frameArtboards(canvas: HTMLElement, toolbar: HTMLElement, boards: readonly Artboard[]) {
+  const area = canvas.getBoundingClientRect();
+  return fitCamera(area, artboardBounds(boards), Math.max(0, area.bottom - toolbar.getBoundingClientRect().top));
 }

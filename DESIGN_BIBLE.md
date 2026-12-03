@@ -6,8 +6,10 @@ The creative director designs and approves hierarchy, composition, motion behavi
 
 ## Shared Lab workspace
 
-- Keep the shell neutral graphite and compact. The artboards are the focus; labels and selection outlines sit outside rendered content.
-- Use the inspector for all application and creative controls, including playback. No floating toolbars on the canvas. Dock the inspector on the right, with an independent scroll area and a collapse control. On narrow screens, dock it below the canvas so neither area obscures the other. Keep controls labeled, keyboard operable and visibly focused.
+- Use the full browser viewport for the canvas and docked inspector. Do not add a global header, title strip or in-app branding. Dock the independently scrollable inspector on the right, or below the canvas on narrow screens so neither area obscures the other.
+- Place a compact, bottom-center viewport toolbar over the canvas. It is fixed to the viewport, not the artboards, and contains only navigation and inspector visibility controls. Fit keeps artboards clear of the toolbar.
+- Lead with playback at the top of the inspector. Keep all creative parameters in the inspector, not on the canvas or in the viewport toolbar.
+- Establish hierarchy through spacing, typography and tonal graphite surfaces. Prefer filled controls over outlines. Use subtle artboard labels and selection cues outside rendered content. Keep controls labeled and keyboard operable, with visible keyboard focus and no persistent focus ring on ordinary pointer interaction.
 - The canvas is navigable, not editable. Use it to pan, zoom and select artboards. Initial placement is automatic. Keep movement direct, with no added inertia or animated reframing. Panel resizing preserves camera scale and the point at the center of the canvas.
 - Output dimensions and rendering are independent of the viewport. Future layouts can share one timeline for comparison, without putting creative controls or playback state inside the artboards.
 

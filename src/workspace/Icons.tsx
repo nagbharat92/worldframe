@@ -4,6 +4,10 @@ const paths = {
   external: 'M13 5h6v6 M19 5l-8 8 M17 13v6H5V7h6',
   plus: 'M6 12h12 M12 6v12',
   minus: 'M6 12h12',
+  fitSelection: 'M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4 M9 8h6v8H9z',
+  fitAll: 'M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4 M8 8h3v8H8z M14 10h3v6h-3z',
+  home: 'm4 10 8-6 8 6 M6 9v11h12V9 M10 20v-6h4v6',
+  loop: 'm16 3 3 3-3 3m3-3H7a3 3 0 0 0-3 3v2m4 10-3-3 3-3m-3 3h12a3 3 0 0 0 3-3v-2',
 } as const;
 
 export function Icon({ name }: { name: keyof typeof paths | 'play' | 'pause' }) {

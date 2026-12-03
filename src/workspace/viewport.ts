@@ -44,10 +44,10 @@ function clampZoom(zoom: number): number {
   return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
 }
 
-export function fitCamera(size: Size, bounds: Bounds): Camera {
+export function fitCamera(size: Size, bounds: Bounds, bottomInset = 0): Camera {
   const side = Math.min(28, size.width * 0.08);
   const top = Math.min(48, size.height * 0.18);
-  const bottom = Math.min(24, size.height * 0.08);
+  const bottom = Math.min(Math.min(24, size.height * 0.08) + bottomInset, size.height / 2);
   const zoom = clampZoom(Math.min(
     (size.width - 2 * side) / bounds.width,
     (size.height - top - bottom) / bounds.height,

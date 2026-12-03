@@ -41,3 +41,13 @@ test('zoom retains the world point under the cursor, including at the scale limi
   }
   assert.deepEqual(panCamera(camera, 40, -20), { center: { x: 440, y: 1010 }, zoom: 0.4 });
 });
+
+test('fit leaves the floating toolbar clear without reducing the canvas dimensions', () => {
+  const [board] = arrangeArtboards([portrait]);
+  const size = { width: 375, height: 306 };
+  const inset = 62;
+  const { center, zoom } = fitCamera(size, artboardBounds([board]), inset);
+  const bottom = size.height / 2 + (board.height - center.y) * zoom;
+  assert.ok(bottom < size.height - inset);
+  assert.equal(center.x, board.width / 2);
+});

@@ -114,7 +114,6 @@ export function useCanvasNavigation(
     className: dragging ? ' is-dragging' : spaceHeld ? ' can-pan' : '',
     onPointerDown(event: PointerEvent<HTMLElement>) {
       if (!event.isPrimary || event.button !== 0) return;
-      event.currentTarget.focus({ preventScroll: true });
       suppressClick.current = space.current;
       if (!space.current) return;
       event.preventDefault();

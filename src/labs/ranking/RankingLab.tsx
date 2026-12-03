@@ -15,6 +15,11 @@ const artboards = arrangeArtboards([
   { id: 'population-portrait', name: 'Portrait', width: 1080, height: 1920, compositionId: episode.template },
 ]);
 
+function formatTime(seconds: number) {
+  const whole = Math.floor(seconds);
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+}
+
 export function RankingLab() {
   const [visibleCount, setVisibleCount] = useState<number>(episode.visibleCount.initial);
   const [attempt, setAttempt] = useState(0);
@@ -48,25 +53,32 @@ export function RankingLab() {
         {data.status === 'loading' ? 'Loading population data…' : 'Population data could not load.'}
       </div>;
 
-  return (
-    <LabWorkspace title="Ranking Lab" artboards={artboards}
-      renderComposition={board => board.compositionId === episode.template ? composition : null}>
-      <section aria-labelledby="playback-heading">
-        <h3 id="playback-heading">Playback</h3>
+  const playback = (
+      <section className="playback" aria-labelledby="playback-heading">
+        <h2 id="playback-heading">Playback</h2>
         <div className="playback-row">
           <button type="button" className="panel-button primary" disabled={!dataset} onClick={timeline.playPause}>
             <Icon name={timeline.playing ? 'pause' : 'play'} /> {timeline.playing ? 'Pause' : 'Play'}
           </button>
-          <button type="button" className="panel-button" disabled={!dataset} onClick={timeline.restart}>
-            <Icon name="restart" /> Restart
+          <button type="button" className="panel-button playback-icon" aria-label="Restart" title="Restart"
+            disabled={!dataset} onClick={timeline.restart}>
+            <Icon name="restart" />
+          </button>
+          <button type="button" className="panel-button playback-icon" aria-label="Loop playback" title="Loop playback"
+            aria-pressed={timeline.loop} onClick={() => timeline.setLoop(!timeline.loop)}>
+            <Icon name="loop" />
           </button>
         </div>
-        <div className="control-label">
-          <label htmlFor="playhead">Timeline position</label>
-          <output htmlFor="playhead" aria-label="Current year" aria-live="off">
+        <div className="playback-readout">
+          <output className="playback-year" htmlFor="playhead" aria-label="Current year" aria-live="off">
             {year === null ? '····' : Math.floor(year)}
           </output>
+          <output className="playback-time" htmlFor="playhead duration" aria-label="Elapsed / total playback time"
+            aria-live="off">
+            {formatTime(timeline.progress * timeline.duration)} <span>/</span> {formatTime(timeline.duration)}
+          </output>
         </div>
+        <label className="sr-only" htmlFor="playhead">Timeline position</label>
         <input id="playhead" aria-valuetext={year === null ? undefined
           : `${year.toFixed(Number.isInteger(year) ? 0 : 1)} on the timeline`}
           type="range" min="0" max="1" step="0.0001" value={timeline.progress}
@@ -84,24 +96,22 @@ export function RankingLab() {
             step={episode.duration.step} value={timeline.duration}
             aria-valuetext={`${timeline.duration} seconds`}
             onChange={event => timeline.setDuration(event.currentTarget.valueAsNumber)} />
-          <label className="toggle-label">
-            <input type="checkbox" checked={timeline.loop}
-              onChange={event => timeline.setLoop(event.currentTarget.checked)} />
-            Loop playback
-          </label>
         </div>
       </section>
+  );
+  const compositionControls = (
       <section aria-labelledby="composition-heading">
-        <h3 id="composition-heading">Composition</h3>
+        <h2 id="composition-heading">Composition</h2>
         <label className="control-label" htmlFor="visible-count">
           Visible countries and areas <output htmlFor="visible-count">{visibleCount}</output>
         </label>
         <input id="visible-count" type="range" min={episode.visibleCount.min} max={episode.visibleCount.max}
           value={visibleCount} onChange={event => setVisibleCount(event.currentTarget.valueAsNumber)} />
-        <p className="control-hint">Shows the highest populations at this position.</p>
       </section>
+  );
+  const datasetControls = (
       <section aria-labelledby="dataset-heading">
-        <h3 id="dataset-heading">Dataset</h3>
+        <h2 id="dataset-heading">Dataset</h2>
         <p className="source-title">{populationSource.title}</p>
         <p className="control-hint">United Nations, processed by Our World in Data</p>
         {data.status === 'error' && (
@@ -120,6 +130,10 @@ export function RankingLab() {
           View source <Icon name="external" />
         </a>
       </section>
-    </LabWorkspace>
+  );
+  return (
+    <LabWorkspace title="Ranking Lab" artboards={artboards} playback={playback} compositionControls={compositionControls}
+      datasetControls={datasetControls}
+      renderComposition={board => board.compositionId === episode.template ? composition : null} />
   );
 }
