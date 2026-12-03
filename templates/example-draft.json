@@ -1,0 +1,288 @@
+{
+  "formatVersion": 1,
+  "creativeSchemaVersion": 3,
+  "templateId": "00000000-0000-4000-8000-000000000001",
+  "name": "Illustrative format sample",
+  "engine": "ranking",
+  "state": "draft",
+  "createdAt": "2026-12-03T00:00:00.000Z",
+  "modifiedAt": "2026-12-03T00:00:00.000Z",
+  "output": {
+    "width": 1080,
+    "height": 1920
+  },
+  "creative": {
+    "schemaVersion": 3,
+    "tokens": {
+      "fontFamily": "system",
+      "backgroundColor": "#292929",
+      "primaryTextColor": "#dedede",
+      "secondaryTextColor": "#b0b0b0",
+      "accentColor": "#b0b0b0"
+    },
+    "stack": {
+      "order": [
+        "brand",
+        "editorial",
+        "time",
+        "ranking",
+        "source"
+      ],
+      "horizontalPadding": 30,
+      "verticalPadding": 28,
+      "spacing": 24,
+      "components": {
+        "brand": {
+          "visible": false,
+          "alignment": "start",
+          "spacingBefore": null
+        },
+        "editorial": {
+          "visible": true,
+          "alignment": "start",
+          "spacingBefore": null
+        },
+        "time": {
+          "visible": true,
+          "alignment": "start",
+          "spacingBefore": null
+        },
+        "ranking": {
+          "visible": true,
+          "alignment": "start",
+          "spacingBefore": null
+        },
+        "source": {
+          "visible": true,
+          "alignment": "start",
+          "spacingBefore": null
+        }
+      }
+    },
+    "brand": {
+      "name": "Worldframe",
+      "treatment": "both",
+      "iconSize": 20,
+      "fontSize": 14,
+      "fontWeight": 600,
+      "color": null,
+      "spacing": 8
+    },
+    "editorial": {
+      "showTitle": true,
+      "showSubtitle": true,
+      "fontSize": 11,
+      "fontWeight": 600,
+      "lineHeight": 120,
+      "letterSpacing": 0.5,
+      "color": null,
+      "textAlign": "start",
+      "spacing": 6
+    },
+    "time": {
+      "fontSize": 76,
+      "fontWeight": 650,
+      "color": null,
+      "progress": false,
+      "yearLabels": false,
+      "barHeight": 4,
+      "barRadius": 2,
+      "progressColor": null,
+      "trackColor": null,
+      "spacing": 6
+    },
+    "source": {
+      "fontSize": 11,
+      "fontWeight": 600,
+      "color": null,
+      "lineSpacing": 5,
+      "separator": true,
+      "separatorColor": null,
+      "separatorThickness": 1
+    },
+    "ranking": {
+      "layout": {
+        "visibleRows": 8,
+        "rowSpacing": 8,
+        "barHeight": 6,
+        "internalSpacing": 6,
+        "labelAlignment": "start",
+        "valueAlignment": "end",
+        "arrangement": "above"
+      },
+      "visibility": {
+        "rank": true,
+        "identity": true,
+        "name": true,
+        "value": true,
+        "track": true
+      },
+      "identity": {
+        "mode": "none",
+        "size": 16,
+        "cornerRadius": 2,
+        "spacing": 6
+      },
+      "typography": {
+        "nameSize": 13,
+        "nameWeight": 600,
+        "valueSize": 12,
+        "valueWeight": 600,
+        "rankSize": 10,
+        "rankWeight": 400
+      },
+      "style": {
+        "barCornerRadius": 3,
+        "barColorMode": "uniform",
+        "trackOpacity": 100,
+        "primaryTextColor": null,
+        "secondaryTextColor": null,
+        "barColor": null,
+        "trackColor": null
+      }
+    },
+    "motion": {
+      "timing": {
+        "intro": 2,
+        "story": 24,
+        "ending": 2
+      },
+      "ranking": {
+        "position": "smooth",
+        "positionDuration": 0.15,
+        "positionEasing": "ease-in-out",
+        "sampling": "linear",
+        "entry": {
+          "type": "instant",
+          "duration": 0.25,
+          "easing": "ease-out",
+          "distance": 18
+        },
+        "exit": {
+          "type": "instant",
+          "duration": 0.25,
+          "easing": "ease-out",
+          "distance": 18
+        }
+      },
+      "components": {
+        "brand": {
+          "entrance": {
+            "type": "none",
+            "delay": 0,
+            "duration": 0.5,
+            "easing": "ease-in-out",
+            "direction": "left",
+            "distance": 24,
+            "scale": 80
+          },
+          "exit": {
+            "type": "none",
+            "delay": 0,
+            "duration": 0.5,
+            "easing": "ease-in-out",
+            "direction": "left",
+            "distance": 24,
+            "scale": 80
+          }
+        },
+        "editorial": {
+          "entrance": {
+            "type": "none",
+            "delay": 0,
+            "duration": 0.5,
+            "easing": "ease-in-out",
+            "direction": "left",
+            "distance": 24,
+            "scale": 80
+          },
+          "exit": {
+            "type": "none",
+            "delay": 0,
+            "duration": 0.5,
+            "easing": "ease-in-out",
+            "direction": "left",
+            "distance": 24,
+            "scale": 80
+          }
+        },
+        "time": {
+          "entrance": {
+            "type": "none",
+            "delay": 0,
+            "duration": 0.5,
+            "easing": "ease-in-out",
+            "direction": "left",
+            "distance": 24,
+            "scale": 80
+          },
+          "exit": {
+            "type": "none",
+            "delay": 0,
+            "duration": 0.5,
+            "easing": "ease-in-out",
+            "direction": "left",
+            "distance": 24,
+            "scale": 80
+          }
+        },
+        "ranking": {
+          "entrance": {
+            "type": "none",
+            "delay": 0,
+            "duration": 0.5,
+            "easing": "ease-in-out",
+            "direction": "left",
+            "distance": 24,
+            "scale": 80
+          },
+          "exit": {
+            "type": "none",
+            "delay": 0,
+            "duration": 0.5,
+            "easing": "ease-in-out",
+            "direction": "left",
+            "distance": 24,
+            "scale": 80
+          }
+        },
+        "source": {
+          "entrance": {
+            "type": "none",
+            "delay": 0,
+            "duration": 0.5,
+            "easing": "ease-in-out",
+            "direction": "left",
+            "distance": 24,
+            "scale": 80
+          },
+          "exit": {
+            "type": "none",
+            "delay": 0,
+            "duration": 0.5,
+            "easing": "ease-in-out",
+            "direction": "left",
+            "distance": 24,
+            "scale": 80
+          }
+        }
+      },
+      "stagger": {
+        "entrance": {
+          "enabled": false,
+          "delay": 0.1,
+          "duration": 0.4,
+          "direction": "top",
+          "easing": "ease-out"
+        },
+        "exit": {
+          "enabled": false,
+          "delay": 0.1,
+          "duration": 0.4,
+          "direction": "top",
+          "easing": "ease-out"
+        }
+      }
+    }
+  }
+}

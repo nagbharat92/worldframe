@@ -13,12 +13,12 @@ The long-term workflow is research → data validation → creative composition 
 | Dataset | Pinned CSV and metadata under `data/source/`; a reproducible JSON transform in `public/data/`; typed validation, display attribution and loading in `src/datasets/`. |
 | Component | `src/components/ranking/` computes ranked frames and provides a dataset-independent row renderer with a generic optional identity slot. |
 | Composition | `src/components/composition/` assembles reusable brand, editorial, visualization, time and attribution blocks in a vertical stack. The stack is independent of the dataset and editor. |
-| Template | `population-ranking@0.5.0` supplies the population scale, ranks, flags, time values and source metadata to the composition. It renders from episode seconds without an inspector, playback state or wall clock. |
+| Template | Template Studio manages presentation assets, including a visualization engine, output size and complete creative configuration. The `population-ranking@0.5.0` renderer combines a configuration with separate factual and editorial inputs and an episode timestamp. |
 | Motion | `src/motion/` defines shared phase timing, easing presets, and timestamp evaluation for reusable component choreography. Ranking motion adapts data order and identities without changing quantitative values. |
 | Creative configuration | `src/components/composition/creative.ts` validates JSON-serializable `schemaVersion: 3` composition and motion settings. Version 1 and 2 settings migrate without adding intro or ending time or replacing a saved playback duration. |
-| Episode | `src/episodes/population-history.ts` identifies the dataset and template version and supplies editorial title/subtitle and initial playback settings. No source or creative settings are stored there. |
+| Episode | A future production episode pins an exact approved template version and dataset revision and provides editorial copy. `src/episodes/population-history.ts` defines the current preview fixture, not a production episode manager. |
 | Workspace | `src/workspace/` provides the shared navigable canvas, artboard arrangement/selection, viewport camera and inspector shell for all Labs. A lab supplies compositions and its own inspector sections. |
-| Publication | `.github/workflows/pages.yml` publishes the static lab on GitHub Pages. There is no general publishing engine. |
+| Publication | A future publication binds an episode to a distribution platform and its delivery record. The existing GitHub Pages workflow only deploys the application. |
 
 Use React, TypeScript, Vite, HTML, CSS and SVG. Reproduce a frame from the pinned dataset revision, template version, episode configuration and normalized playhead. The lab converts elapsed time into a playhead; ranks and motion never depend on earlier frames. Browser font rendering can differ across platforms; deterministic frame values are not a promise of pixel-identical rendering across browsers.
 
@@ -32,6 +32,7 @@ All Worldframe Labs display compositions inside artboards on the shared canvas. 
 4. **V0.3 ranking authoring:** persistent playback above Layout, Style, Motion and Data tabs, independently scrolling properties, and live parameter-driven ranking rows. The palette, geometry limits and default configuration are authoring decisions, not approved production templates. Settings are in-memory for this pass; serialization is a code contract, not a save/load or publishing UI.
 5. **V0.4 composition authoring:** assemble storytelling blocks in a vertical stack, edit episode copy separately, and share typography and color tokens with local overrides. Required attribution stays visible. Ranking Lab saves the current creative settings, episode text, and playback preferences locally in the browser; it has no template library, cloud sync, or publishing system.
 6. **V0.5 motion authoring:** a shared three-phase episode clock, parameter-driven choreography and ranking transitions. New compositions start with 2 seconds of introduction, 24 seconds of data, and 2 seconds of ending. Component cues and row stagger are opt-in. Easing presets are provisional creative vocabulary, not a finished production template.
+7. **V0.6 Template Studio:** the default home is a local template library. Drafts are mutable, approved versions are immutable, and portable exports use a separate format version. Ranking authoring is frozen at the V0.5 creative vocabulary. See the [template format and validation rules](docs/template-format.md).
 
 ### Deferred and not approved
 

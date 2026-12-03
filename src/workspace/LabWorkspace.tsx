@@ -10,6 +10,7 @@ interface LabWorkspaceProps {
   artboards: readonly Artboard[];
   renderComposition: (artboard: Artboard) => ReactNode;
   playback: ReactNode;
+  inspectorIntro?: ReactNode;
   inspectorNotice?: ReactNode;
   inspectorFooter?: ReactNode;
   tabs: readonly InspectorTab[];
@@ -19,7 +20,9 @@ function artboardDetails(board: Artboard) {
   return `${aspectRatio(board)} · ${board.width} × ${board.height}`;
 }
 
-export function LabWorkspace({ title, artboards, renderComposition, playback, inspectorNotice, inspectorFooter, tabs }: LabWorkspaceProps) {
+export function LabWorkspace({
+  title, artboards, renderComposition, playback, inspectorIntro, inspectorNotice, inspectorFooter, tabs,
+}: LabWorkspaceProps) {
   const inspectorId = useId();
   const gestureHelpId = useId();
   const [inspectorOpen, setInspectorOpen] = useState(() => !window.matchMedia('(max-width: 760px)').matches);
@@ -112,7 +115,8 @@ export function LabWorkspace({ title, artboards, renderComposition, playback, in
       </div>
       <aside id={inspectorId} className="inspector" hidden={!inspectorOpen} aria-label="Inspector">
         {playback}
-        <InspectorTabs tabs={tabs} notice={inspectorNotice} footer={inspectorFooter}>
+        <InspectorTabs key={tabs.map(tab => tab.id).join('/')} tabs={tabs} notice={inspectorNotice} footer={inspectorFooter}>
+          {inspectorIntro}
           <details className="inspector-artboards">
             <summary><span>Artboards</span><span className="group-meta">{selected?.name ?? `${artboards.length}`}</span></summary>
             <div className="artboard-list">

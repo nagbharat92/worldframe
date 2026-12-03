@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ComponentId } from '../../components/composition/creative';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { ComponentId, CompositionCreative } from '../../components/composition/creative';
 import { loadPopulation, populationSource, type PopulationDataset } from '../../datasets/population';
 import { populationEpisode as episode } from '../../episodes/population-history';
 import { motionWarnings, phaseLabels, sampleEpisode, totalDuration } from '../../motion/evaluate';
 import { defaultMotion, motionRanges, type MotionSettings } from '../../motion/settings';
+import type { TemplateRecord } from '../../studio/templates';
 import { PopulationRanking } from '../../templates/population-ranking/PopulationRanking';
 import { yearAt } from '../../timeline/timeline';
 import { useTimeline } from '../../timeline/useTimeline';
@@ -14,6 +15,18 @@ import { arrangeArtboards } from '../../workspace/viewport';
 import { CompositionLayoutControls, CompositionStyleControls } from './CompositionControls';
 import { EpisodePhaseStrip, MotionControls } from './MotionControls';
 import { defaultPreferences, episodeTextLimits, readPreferences, serializedDefaults, writePreferences } from './preferences';
+import { TemplateInspector } from './TemplateInspector';
+
+export interface RankingLabProps {
+  template?: TemplateRecord;
+  studioNotice?: string | null;
+  /** Return true after persisting, then supply the updated record as `template`. */
+  onSave?: (creative: CompositionCreative) => boolean;
+  onApprove?: (creative: CompositionCreative) => void;
+  onRevise?: () => void;
+  onExport?: () => void;
+  onDirtyChange?: (dirty: boolean) => void;
+}
 
 type DatasetState = { status: 'loading' } | { status: 'ready'; dataset: PopulationDataset }
   | { status: 'error'; message: string };
@@ -27,24 +40,50 @@ function formatTime(seconds: number) {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
 }
 
-export function RankingLab() {
-  const [stored] = useState(readPreferences);
-  const [creative, setCreative] = useState(stored.values.creative);
+function creativeSnapshot(creative: CompositionCreative) {
+  return JSON.stringify(creative, (_key, value) =>
+    value && typeof value === 'object' && !Array.isArray(value)
+      ? Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]]))
+      : value);
+}
+
+export function RankingLab({
+  template, studioNotice, onSave, onApprove, onRevise, onExport, onDirtyChange,
+}: RankingLabProps) {
+  const [stored] = useState(() => template
+    ? { values: { ...defaultPreferences, creative: template.creative }, warning: null }
+    : readPreferences());
+  const [workingCreative, setCreative] = useState<CompositionCreative>(stored.values.creative);
   const [selected, select] = useState<ComponentId>('ranking');
-  const [episodeContent, setEpisodeContent] = useState(stored.values.episodeContent);
+  const [previewContent, setEpisodeContent] = useState(stored.values.episodeContent);
   const [storageWarning, setStorageWarning] = useState(stored.warning);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [layoutWarning, setLayoutWarning] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [data, setData] = useState<DatasetState>({ status: 'loading' });
+  const approved = template?.state === 'approved';
+  const creative = approved ? template.creative : workingCreative;
+  const episodeContent = approved ? episode.content : previewContent;
   const { motion } = creative;
   const timeline = useTimeline(totalDuration(stored.values.creative.motion.timing), stored.values.loop);
   const { loop } = timeline;
-  const serialized = useMemo(() => JSON.stringify({ creative, episodeContent, loop }),
-    [creative, episodeContent, loop]);
+  const serialized = useMemo(() => template ? null : JSON.stringify({ creative, episodeContent, loop }),
+    [template, creative, episodeContent, loop]);
   const lastSaved = useRef(serialized);
+  const savedCreative = template?.creative;
+  const savedSnapshot = useMemo(() => savedCreative && creativeSnapshot(savedCreative), [savedCreative]);
+  const workingSnapshot = useMemo(() => savedCreative && creativeSnapshot(workingCreative), [savedCreative, workingCreative]);
+  const dirty = Boolean(savedCreative) && !approved && savedSnapshot !== workingSnapshot;
+
+  useLayoutEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
+
+  const duration = totalDuration(motion.timing);
+  useLayoutEffect(() => {
+    if (approved && duration !== timeline.duration) timeline.setPlaybackSettings(duration, loop, true);
+  }, [approved, duration, loop, timeline]);
 
   useEffect(() => {
-    if (serialized === lastSaved.current) return;
+    if (serialized === null || serialized === lastSaved.current) return;
     try {
       writePreferences(serialized);
       lastSaved.current = serialized;
@@ -108,7 +147,10 @@ export function RankingLab() {
 
   const playback = (
       <section className="playback" aria-labelledby="playback-heading">
-        <h2 id="playback-heading">Playback</h2>
+        <div className="ranking-playback-heading">
+          <h2 id="playback-heading">Playback</h2>
+          <a className="ranking-template-return" href="#/templates">Back to templates</a>
+        </div>
         <div className="playback-row">
           <button type="button" className="panel-button primary" disabled={!dataset} onClick={timeline.playPause}>
             <Icon name={timeline.playing ? 'pause' : 'play'} /> {timeline.playing ? 'Pause' : 'Play'}
@@ -141,7 +183,7 @@ export function RankingLab() {
           <span className="episode-phase" data-episode-phase={sample.phase}>{phaseLabels[sample.phase]}</span>
           <span>{dataset?.endYear}</span>
         </div>
-        <div className="playback-settings">
+        {!approved && <div className="playback-settings">
           <label className="control-label" htmlFor="duration">
             Data story duration <output htmlFor="duration">{motion.timing.story} s</output>
           </label>
@@ -149,13 +191,16 @@ export function RankingLab() {
             value={motion.timing.story} resetValue={defaultMotion.timing.story}
             aria-valuetext={`${motion.timing.story} seconds`}
             onValueChange={story => updateMotion({ ...motion, timing: { ...motion.timing, story } })} />
-        </div>
+        </div>}
       </section>
   );
   const datasetControls = (
     <>
-      <section className="episode-fields" aria-labelledby="episode-heading">
+      {!approved && <section className="episode-fields" aria-labelledby="episode-heading">
         <h2 id="episode-heading">Episode</h2>
+        {template && <p className="control-hint">
+          Preview text is not saved with this template. Approval uses the default episode text.
+        </p>}
         <label>
           <span>Episode title</span>
           <textarea rows={2} maxLength={episodeTextLimits.title} value={episodeContent.title}
@@ -166,7 +211,7 @@ export function RankingLab() {
           <textarea rows={3} maxLength={episodeTextLimits.subtitle} value={episodeContent.subtitle}
             onChange={event => setEpisodeContent({ ...episodeContent, subtitle: event.currentTarget.value })} />
         </label>
-      </section>
+      </section>}
       <section aria-labelledby="dataset-heading">
         <h2 id="dataset-heading">Dataset</h2>
         <p className="source-title">{populationSource.title}</p>
@@ -197,13 +242,16 @@ export function RankingLab() {
   const inspectorControls = { creative, setCreative, selected, select };
   return (
     <LabWorkspace title="Ranking Lab" artboards={artboards} playback={playback}
+      inspectorIntro={<TemplateInspector template={template} dirty={dirty} saveFailed={dirty && saveFailed} notice={studioNotice}
+        onSave={onSave && (() => setSaveFailed(!onSave(creative)))}
+        onApprove={onApprove && (() => onApprove(creative))} onRevise={onRevise} onExport={onExport} />}
       inspectorNotice={layoutWarning && <p className="layout-warning" role="status">{layoutWarning}</p>}
-      inspectorFooter={<div className="inspector-settings-footer">
+      inspectorFooter={!template && <div className="inspector-settings-footer">
         {storageWarning && <p className="control-hint" role="status">{storageWarning}</p>}
         <button type="button" className="panel-button" disabled={serialized === serializedDefaults}
           onClick={resetSettings}>Reset to defaults</button>
       </div>}
-      tabs={[
+      tabs={approved ? [{ id: 'data', label: 'Data', content: datasetControls }] : [
         { id: 'layout', label: 'Layout', content: <CompositionLayoutControls {...inspectorControls} /> },
         { id: 'style', label: 'Style', content: <CompositionStyleControls {...inspectorControls} /> },
         { id: 'motion', label: 'Motion', content: <>

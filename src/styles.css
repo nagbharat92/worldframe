@@ -24,6 +24,24 @@ button:disabled, input:disabled { cursor: not-allowed; opacity: 0.5; }
   outline-offset: 2px;
 }
 
+.studio-approval-dialog {
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 24px;
+  border: 1px solid var(--cp-border);
+  border-radius: 12px;
+  background: var(--cp-surface);
+  color: var(--cp-text);
+}
+.studio-approval-dialog::backdrop { background: rgb(0 0 0 / 0.62); }
+.studio-approval-dialog h2 { margin: 0; font-size: 19px; }
+.studio-approval-dialog h3 { font-size: 14px; }
+.studio-approval-dialog p, .studio-approval-dialog ul { font-size: 13px; }
+.studio-approval-dialog li + li { margin-top: 6px; }
+.studio-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.studio-validation-samples { position: fixed; top: 0; left: 0; visibility: hidden; pointer-events: none; }
+.studio-validation-samples > div { width: 360px; height: 640px; }
+
 .sr-only {
   position: absolute;
   width: 1px;

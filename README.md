@@ -1,6 +1,6 @@
 # Worldframe · Ranking Lab
 
-A creative development tool for previewing a deterministic population ranking on a navigable canvas. Ranking Lab opens with one 1080 × 1920 portrait artboard.
+A creative development tool for authoring and versioning deterministic visual stories. Worldframe opens at the Templates library; Creative Labs → Ranking opens the existing 1080 × 1920 portrait authoring lab.
 
 ## Run locally
 
@@ -12,6 +12,8 @@ npm run dev
 ```
 
 Open [http://127.0.0.1:5173/worldframe/](http://127.0.0.1:5173/worldframe/).
+
+In Templates, create or import a draft, open it in Ranking Lab, and save edits from the inspector. Approval stores an immutable version locally. Open an approved version to preview it or create a draft revision. JSON export is the backup and interchange format; it does not commit anything to Git. See the [template format and full example](docs/template-format.md).
 
 - **Canvas:** Scroll or hold Space and drag to pan. Arrow keys pan when the canvas is focused. Pinch on supported trackpads or use Ctrl/⌘ + scroll for cursor-centered zoom. Select the artboard on the canvas or in the inspector.
 - **Viewport:** The bottom-center toolbar zooms around the canvas center, fits the selected or all artboards clear of the toolbar, and resets to the opening camera. Showing or hiding the inspector keeps the camera center and zoom.
@@ -30,7 +32,7 @@ npm run build
 npm run preview -- --port 4173 --strictPort
 ```
 
-Open [http://127.0.0.1:4173/worldframe/](http://127.0.0.1:4173/worldframe/). In a second terminal, set `BROWSER_EXECUTABLE` to a local Chromium-compatible browser executable, then run `npm run test:browser`. Pass a different URL after `--` to test another preview or the published site.
+Open [http://127.0.0.1:4173/worldframe/](http://127.0.0.1:4173/worldframe/). In a second terminal, set `BROWSER_EXECUTABLE` to a local Chromium-compatible browser executable, then run `npm run test:browser` for Ranking Lab and `npm run test:studio` for Template Studio. Pass a different URL after `--` to either test another preview or the published site.
 
 For an isolated preview without hot reload, take a separate static snapshot:
 

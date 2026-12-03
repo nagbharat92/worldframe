@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 
-const target = process.argv[2] ?? 'http://127.0.0.1:4173/worldframe/';
+const labUrl = new URL(process.argv[2] ?? 'http://127.0.0.1:4173/worldframe/');
+labUrl.hash = '/labs/ranking';
+const target = labUrl.href;
 const browser = await chromium.launch({
   executablePath: process.env.BROWSER_EXECUTABLE,
   headless: true,

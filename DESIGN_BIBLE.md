@@ -20,6 +20,12 @@ The creative director designs and approves hierarchy, composition, motion behavi
 - Keep episode copy separate from creative styling and source lines in dataset metadata. Attribution cannot be hidden. An overfull layout shows an inspector warning and a source-only fallback until the author makes room. The ranking fills the available width; use its own label and value alignment controls to style that space.
 - Share font and color tokens across components. A local override affects only its component, and reset restores inheritance. The Worldframe globe and preset are provisional. The new brand block is hidden by default to retain the earlier opening composition.
 
+## Template Studio
+
+- Lead with static previews from the real composition renderer at the data story midpoint. Keep the fixture separate from template styling. The Studio shell has navigation; the Lab stays headerless and returns to Templates through the inspector.
+- Give draft, unsaved, and approved states clear labels. Deliberate Save persists a draft, and explicit human approval creates a new immutable version. Approved versions open as previews, never as editable snapshots.
+- Preserve the V0.5 creative controls as a feature freeze. Show validation errors rather than adjusting authored layout to fit a fixture. A fixture check does not approve the template or guarantee that future content will fit.
+
 ## Ranking Lab
 
 - Use a single linear bar scale across the timeline. Keep units on the chart, show the current year, identify interpolation, and leave room for source credit.
