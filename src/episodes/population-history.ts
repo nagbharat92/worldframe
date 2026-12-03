@@ -3,9 +3,8 @@ import { rankingTemplateVersion } from '../templates/population-ranking/Populati
 
 export const populationEpisode = {
   id: 'population-history',
-  title: 'Population by country',
+  content: { title: 'Historical population', subtitle: '' },
   template: rankingTemplateVersion,
   dataset: populationSource.id,
-  attribution: ['UN World Population Prospects 2024', 'Processed by Our World in Data'] as const,
   duration: { initial: 24, min: 6, max: 90, step: 1 },
 } as const;

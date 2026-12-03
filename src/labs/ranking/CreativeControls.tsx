@@ -1,20 +1,25 @@
 import { useId, useState, type ReactNode } from 'react';
-import { alignments, arrangements, barColorModes, creativeRanges, identityModes, isCreativeNumber, snapNumber,
-  type NumberSpec, type RankingCreative } from '../../components/ranking/creative';
+import type { CompositionCreative } from '../../components/composition/creative';
+import { alignments, arrangements, barColorModes, creativeRanges, defaultRankingCreative, identityModes,
+  isCreativeNumber, snapNumber, type NumberSpec } from '../../components/ranking/creative';
+import { ResettableSlider } from '../../workspace/ResettableSlider';
 
-type Group = Exclude<keyof RankingCreative, 'schemaVersion'>;
-type Update = <G extends Group, K extends keyof RankingCreative[G]>(group: G, key: K, value: RankingCreative[G][K]) => void;
+type RankingSettings = CompositionCreative['ranking'];
+type Group = keyof RankingSettings;
+export type UpdateRanking = <G extends Group, K extends keyof RankingSettings[G]>(
+  group: G, key: K, value: RankingSettings[G][K],
+) => void;
 interface ControlProps {
-  creative: RankingCreative;
-  update: Update;
+  creative: RankingSettings;
+  update: UpdateRanking;
 }
 
 function PropertyGroup({ title, children, expanded = false }: { title: string; children: ReactNode; expanded?: boolean }) {
   return <details className="property-group" open={expanded}><summary>{title}</summary><div>{children}</div></details>;
 }
 
-function NumberControl({ label, value, spec, onChange, unit }: {
-  label: string; value: number; spec: NumberSpec; onChange: (value: number) => void; unit?: string;
+export function NumberControl({ label, value, resetValue, spec, onChange, unit }: {
+  label: string; value: number; resetValue: number; spec: NumberSpec; onChange: (value: number) => void; unit?: string;
 }) {
   const slider = useId();
   const [draft, setDraft] = useState<string | null>(null);
@@ -43,14 +48,14 @@ function NumberControl({ label, value, spec, onChange, unit }: {
           {unit && <span aria-hidden="true">{unit}</span>}
         </div>
       </div>
-      <input id={slider} type="range" {...spec} value={value}
+      <ResettableSlider id={slider} {...spec} value={value} resetValue={resetValue}
         aria-valuetext={unit ? `${value}${unit}` : undefined}
-        onChange={event => { setDraft(null); onChange(event.currentTarget.valueAsNumber); }} />
+        onValueChange={next => { setDraft(null); onChange(next); }} />
     </div>
   );
 }
 
-function Segmented<T extends string>({ label, options, labels, value, onChange }: {
+export function Segmented<T extends string>({ label, options, labels, value, onChange }: {
   label: string; options: readonly T[]; labels: readonly string[]; value: T; onChange: (value: T) => void;
 }) {
   const name = useId();
@@ -70,7 +75,7 @@ function Segmented<T extends string>({ label, options, labels, value, onChange }
   );
 }
 
-function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (value: boolean) => void }) {
+export function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (value: boolean) => void }) {
   return (
     <label className="property-toggle">
       <span>{label}</span>
@@ -79,25 +84,46 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
   );
 }
 
-function ColorControl({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+export function ColorControl({ label, value, onChange, describedBy }: {
+  label: string; value: string; onChange: (value: string) => void; describedBy?: string;
+}) {
   return (
     <label className="property-color">
       <span>{label}</span>
-      <input type="color" value={value} onInput={event => onChange(event.currentTarget.value)} />
+      <input type="color" value={value} aria-describedby={describedBy} onInput={event => onChange(event.currentTarget.value)} />
     </label>
   );
 }
 
-const alignmentLabels = ['Start', 'Center', 'End'];
+export function ColorOverrideControl({ label, value, inherited, inheritedDescription, onChange }: {
+  label: string; value: string | null; inherited: string; inheritedDescription?: ReactNode; onChange: (value: string | null) => void;
+}) {
+  const descriptionId = useId();
+  return (
+    <div className="composition-color-override">
+      <ColorControl label={label} value={value ?? inherited} onChange={onChange} describedBy={descriptionId} />
+      <div className="composition-color-baseline">
+        <span id={descriptionId}>
+          {value === null ? 'Inherited: ' : 'Override · Inherited: '}
+          {inheritedDescription ?? <code>{inherited}</code>}
+        </span>
+        <button type="button" className="composition-small-button" disabled={value === null}
+          aria-label={`Reset ${label.toLowerCase()} to inherited`} onClick={() => onChange(null)}>Reset</button>
+      </div>
+    </div>
+  );
+}
 
-export function LayoutControls({ creative, update }: ControlProps) {
+export const alignmentLabels = ['Start', 'Center', 'End'];
+
+export function RankingLayoutControls({ creative, update }: ControlProps) {
   const { layout, visibility, identity } = creative;
-  const layoutNumber = (label: string, key: keyof typeof creativeRanges.layout) => (
-    <NumberControl label={label} value={layout[key]} spec={creativeRanges.layout[key]}
+  const layoutNumber = (label: string, key: keyof typeof creativeRanges.layout & keyof typeof layout) => (
+    <NumberControl label={label} value={layout[key]} resetValue={defaultRankingCreative.layout[key]} spec={creativeRanges.layout[key]}
       onChange={value => update('layout', key, value)} />
   );
   const identityNumber = (label: string, key: keyof typeof creativeRanges.identity) => (
-    <NumberControl label={label} value={identity[key]} spec={creativeRanges.identity[key]}
+    <NumberControl label={label} value={identity[key]} resetValue={defaultRankingCreative.identity[key]} spec={creativeRanges.identity[key]}
       onChange={value => update('identity', key, value)} />
   );
   const toggle = (label: string, key: keyof typeof visibility) => (
@@ -105,13 +131,8 @@ export function LayoutControls({ creative, update }: ControlProps) {
   );
   return (
     <div className="creative-properties">
-      <PropertyGroup title="Composition" expanded>
-        {layoutNumber('Horizontal padding', 'horizontalPadding')}
-        {layoutNumber('Vertical padding', 'verticalPadding')}
-        {layoutNumber('Visible ranking rows', 'visibleRows')}
-        {layoutNumber('Section spacing', 'sectionSpacing')}
-      </PropertyGroup>
       <PropertyGroup title="Ranking rows" expanded>
+        {layoutNumber('Visible ranking rows', 'visibleRows')}
         <Segmented label="Row arrangement" options={arrangements} labels={['Above bar', 'Inside bar', 'Before bar']}
           value={layout.arrangement} onChange={value => update('layout', 'arrangement', value)} />
         {layoutNumber('Row spacing', 'rowSpacing')}
@@ -144,37 +165,39 @@ export function LayoutControls({ creative, update }: ControlProps) {
   );
 }
 
-export function StyleControls({ creative, update }: ControlProps) {
+type LocalColor = 'primaryTextColor' | 'secondaryTextColor' | 'barColor' | 'trackColor';
+
+export function RankingStyleControls({ creative, update, inherited }: ControlProps & { inherited: Record<LocalColor, string> }) {
   const { style, typography, visibility } = creative;
-  const colorControl = (label: string, key: 'backgroundColor' | 'primaryTextColor' | 'secondaryTextColor' | 'barColor' | 'trackColor') => (
-    <ColorControl label={label} value={style[key]} onChange={value => update('style', key, value)} />
+  const colorControl = (label: string, key: LocalColor) => (
+    <ColorOverrideControl label={label} value={style[key]} inherited={inherited[key]} onChange={value => update('style', key, value)} />
   );
   const typeControl = (label: string, key: keyof typeof typography) => (
-    <NumberControl label={label} value={typography[key]} spec={creativeRanges.typography[key]}
+    <NumberControl label={label} value={typography[key]} resetValue={defaultRankingCreative.typography[key]}
+      spec={creativeRanges.typography[key]}
       onChange={value => update('typography', key, value)} />
   );
   return (
     <div className="creative-properties">
-      <PropertyGroup title="Composition appearance" expanded>
-        {colorControl('Background color', 'backgroundColor')}
-        {colorControl('Primary text color', 'primaryTextColor')}
-        {colorControl('Secondary text color', 'secondaryTextColor')}
-      </PropertyGroup>
       <PropertyGroup title="Bars" expanded>
         <Segmented label="Bar color mode" options={barColorModes} labels={['Uniform', 'By entity']}
           value={style.barColorMode} onChange={value => update('style', 'barColorMode', value)} />
         {style.barColorMode === 'uniform' && colorControl('Single bar color', 'barColor')}
-        <NumberControl label="Bar corner radius" value={style.barCornerRadius} spec={creativeRanges.style.barCornerRadius}
+        <NumberControl label="Bar corner radius" value={style.barCornerRadius}
+          resetValue={defaultRankingCreative.style.barCornerRadius} spec={creativeRanges.style.barCornerRadius}
           onChange={value => update('style', 'barCornerRadius', value)} />
         {visibility.track && (
           <>
             {colorControl('Background track color', 'trackColor')}
-            <NumberControl label="Background track opacity" value={style.trackOpacity} spec={creativeRanges.style.trackOpacity}
+            <NumberControl label="Background track opacity" value={style.trackOpacity}
+              resetValue={defaultRankingCreative.style.trackOpacity} spec={creativeRanges.style.trackOpacity}
               unit="%" onChange={value => update('style', 'trackOpacity', value)} />
           </>
         )}
       </PropertyGroup>
       <PropertyGroup title="Typography">
+        {colorControl('Primary text color override', 'primaryTextColor')}
+        {colorControl('Secondary text color override', 'secondaryTextColor')}
         {typeControl('Entity name size', 'nameSize')}
         {typeControl('Entity name weight', 'nameWeight')}
         {typeControl('Numerical value size', 'valueSize')}

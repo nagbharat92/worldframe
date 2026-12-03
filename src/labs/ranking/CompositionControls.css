@@ -1,0 +1,116 @@
+.composition-inspector-section {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px;
+}
+
+.composition-inspector-section + .composition-inspector-section {
+  border-top: 1px solid var(--cp-border);
+  margin-top: 8px;
+  padding-top: 16px;
+}
+
+.composition-inspector-section h3 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.composition-component-list {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.composition-component-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24px auto auto;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding-inline-end: 4px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+}
+
+.composition-component-row[data-selected="true"] {
+  border-color: var(--cp-border-strong);
+  background: var(--cp-surface-soft);
+}
+
+.composition-component-select {
+  min-width: 0;
+  min-height: 32px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cp-text-soft);
+  font-size: 13px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.composition-component-select[aria-pressed="true"] { color: var(--cp-text); font-weight: 650; }
+.composition-component-select:hover { background: var(--cp-border); color: var(--cp-text); }
+.composition-component-visibility {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  justify-self: center;
+  accent-color: var(--cp-text);
+}
+.composition-component-visibility:not(:disabled) { cursor: pointer; }
+
+.composition-inspector .composition-small-button {
+  min-width: 26px;
+  min-height: 26px;
+  padding: 2px 6px;
+  border: 1px solid var(--cp-border);
+  border-radius: 6px;
+  background: var(--cp-surface-soft);
+  color: var(--cp-text);
+  font-size: 12px;
+}
+
+.composition-inspector .composition-small-button:not(:disabled):hover { background: var(--cp-border); }
+.composition-inspector .composition-move { font-size: 14px; }
+
+.composition-note {
+  margin: 0;
+  color: var(--cp-text-soft);
+  font-size: 12px;
+}
+
+.composition-text-field {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+}
+
+.composition-text-field :is(input, select) {
+  width: 100%;
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 1px solid var(--cp-border);
+  border-radius: 7px;
+  background: var(--cp-surface-soft);
+  color: inherit;
+  font: inherit;
+}
+
+.composition-text-field select:focus-visible { outline: 2px solid var(--cp-text); outline-offset: 2px; }
+
+.composition-color-baseline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: 2px;
+  color: var(--cp-text-soft);
+  font-size: 12px;
+}

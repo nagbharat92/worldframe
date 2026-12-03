@@ -10,11 +10,12 @@ The long-term workflow is research → data validation → creative composition 
 
 | Layer | Responsibility |
 |---|---|
-| Dataset | Pinned CSV and metadata under `data/source/`; a reproducible JSON transform in `public/data/`; typed validation and loading in `src/datasets/`. |
+| Dataset | Pinned CSV and metadata under `data/source/`; a reproducible JSON transform in `public/data/`; typed validation, display attribution and loading in `src/datasets/`. |
 | Component | `src/components/ranking/` computes ranked frames and provides a dataset-independent row renderer with a generic optional identity slot. |
-| Template | `population-ranking@0.3.0` maps population values, units and optional flags into reusable rows. It owns the fixed population scale, year and source placement, and has no inspector, playback state or wall clock. |
-| Creative configuration | `src/components/ranking/creative.ts` defines the validated, JSON-serializable `schemaVersion: 1` contract for layout, visibility, identity, style and typography. It has no dataset, episode, playhead or camera state. Future production should consume approved configurations through this contract. |
-| Episode | `src/episodes/population-history.ts` identifies the dataset and template version and sets title, attribution and initial playback settings. |
+| Composition | `src/components/composition/` assembles reusable brand, editorial, visualization, time and attribution blocks in a vertical stack. The stack is independent of the dataset and editor. |
+| Template | `population-ranking@0.4.0` supplies the population scale, ranks, flags, time values and source metadata to the composition. It has no inspector, playback state or wall clock. |
+| Creative configuration | `src/components/composition/creative.ts` validates the JSON-serializable `schemaVersion: 2` composition, including tokens, stack, component styles and ranking settings. Its parser migrates V0.3 `schemaVersion: 1` ranking settings. Future production should consume approved configurations through this contract. |
+| Episode | `src/episodes/population-history.ts` identifies the dataset and template version and supplies editorial title/subtitle and initial playback settings. No source or creative settings are stored there. |
 | Workspace | `src/workspace/` provides the shared navigable canvas, artboard arrangement/selection, viewport camera and inspector shell for all Labs. A lab supplies compositions and its own inspector sections. |
 | Publication | `.github/workflows/pages.yml` publishes the static lab on GitHub Pages. There is no general publishing engine. |
 
@@ -28,6 +29,7 @@ All Worldframe Labs display compositions inside artboards on the shared canvas. 
 2. **V0.2 canvas and workspace:** one automatically arranged 1080 × 1920 portrait artboard, pan and zoom, fit and reset, a collapsible inspector with the full playback controls, and a provisional globe favicon. The existing ranking template and data are unchanged.
 3. **V0.2.1 workspace UI:** full-height shell without a header, a viewport-only toolbar, and a playback-first inspector. Composition and timeline behavior are unchanged.
 4. **V0.3 ranking authoring:** persistent playback above Layout, Style, Motion and Data tabs, independently scrolling properties, and live parameter-driven ranking rows. The palette, geometry limits and default configuration are authoring decisions, not approved production templates. Settings are in-memory for this pass; serialization is a code contract, not a save/load or publishing UI.
+5. **V0.4 composition authoring:** assemble storytelling blocks in a vertical stack, edit episode copy separately, and share typography and color tokens with local overrides. Required attribution stays visible. Composition and episode edits are in-memory; no template library or publishing system is included.
 
 ### Deferred and not approved
 

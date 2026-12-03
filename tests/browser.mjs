@@ -29,6 +29,25 @@ function sameBox(actual, expected, message) {
   for (const key of ['x', 'y', 'width', 'height']) near(actual[key], expected[key], `${message} (${key})`);
 }
 
+async function doubleClickThumb(slider) {
+  const { width, height } = await slider.boundingBox();
+  const { min, max, valueAsNumber } = await slider.evaluate(node => ({
+    min: Number(node.min), max: Number(node.max), valueAsNumber: node.valueAsNumber,
+  }));
+  await slider.dblclick({ position: { x: 7.5 + (width - 15) * (valueAsNumber - min) / (max - min), y: height / 2 } });
+}
+
+async function checkSliderResets(sliders) {
+  for (const slider of sliders) {
+    const defaultValue = await slider.inputValue();
+    const minimum = await slider.getAttribute('min');
+    await slider.press(defaultValue === minimum ? 'End' : 'Home');
+    assert.notEqual(await slider.inputValue(), defaultValue);
+    await doubleClickThumb(slider);
+    assert.equal(await slider.inputValue(), defaultValue, `Double-click resets ${await slider.getAttribute('id')}`);
+  }
+}
+
 async function checkDock(page, width, height) {
   assert.equal(await page.getByRole('banner').count(), 0);
   const stage = await canvas(page).boundingBox();
@@ -294,7 +313,7 @@ try {
     assert.equal(await china.locator(selector).count(), before);
   }
   await numeric(layout, 'Vertical padding', 46);
-  await numeric(layout, 'Section spacing', 32);
+  await numeric(layout, 'Component spacing', 32);
   await numeric(layout, 'Visible ranking rows', 12);
   await numeric(layout, 'Row spacing', 20);
   await numeric(layout, 'Bar height', 20);
@@ -310,8 +329,8 @@ try {
   const style = panel(desktop, 'Style');
   await style.getByLabel('Background color').fill('#151a22');
   assert.equal(await chart.evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(21, 26, 34)');
-  await style.getByLabel('Primary text color').fill('#eee3dd');
-  await style.getByLabel('Secondary text color').fill('#dedac9');
+  await style.getByLabel('Primary text color', { exact: true }).fill('#eee3dd');
+  await style.getByLabel('Secondary text color', { exact: true }).fill('#dedac9');
   await choose(style, 'By entity');
   assert.equal(await style.getByLabel('Single bar color').count(), 0);
   await numeric(style, 'Bar corner radius', 12);
@@ -361,9 +380,9 @@ try {
     assert.ok(Math.abs(proportions[1] - chinaLast / 1_438_069_597) < 1e-8, 'China uses the fixed population scale');
     assert.deepEqual(await clippedValues(desktop), [], 'Values remain fully visible at maximum font size');
     assert.ok(await chart.evaluate(node => {
-      const year = node.querySelector('.chart-year').getBBox();
-      const status = node.querySelector('.chart-note').getBBox();
-      return year.x + year.width + 3 <= status.x;
+      const year = node.querySelector('.chart-year').getBoundingClientRect();
+      const status = node.querySelector('.chart-note').getBoundingClientRect();
+      return year.right <= status.left || year.bottom <= status.top || status.bottom <= year.top;
     }), 'Year and estimate status remain separate at maximum horizontal padding');
     const boardBox = await chart.boundingBox();
     for (const entry of await rows(desktop).all()) {
@@ -399,6 +418,152 @@ try {
     assert.ok(responses.some(([url, code]) => suffix.test(url) && code === 200), `Missing 200 for ${suffix}: ${JSON.stringify(responses)}`);
   }
   assert.deepEqual(errors, []);
+
+  await desktop.reload();
+  await ready(desktop);
+  const flagOption = panel(desktop, 'Layout').locator('summary').filter({ hasText: /^Identity$/ });
+  await flagOption.click();
+  await choose(layout, 'Flag');
+  const layoutSliders = [
+    'Horizontal padding', 'Vertical padding', 'Component spacing', 'Visible ranking rows', 'Row spacing',
+    'Bar height', 'Internal spacing', 'Identity size', 'Identity corner radius', 'Identity spacing',
+  ].map(name => layout.getByRole('slider', { name, exact: true }));
+  await checkSliderResets(layoutSliders);
+  assert.equal(await chinaFlag.count(), 1, 'Resetting identity sliders does not disable flags');
+  await visibleRows.press('End');
+  await visibleRows.press('Enter');
+  assert.equal(await visibleRows.inputValue(), '8', 'Enter resets a focused slider');
+  const rowSliderBox = await visibleRows.boundingBox();
+  await visibleRows.dblclick({ position: { x: rowSliderBox.width - 3, y: rowSliderBox.height / 2 } });
+  assert.equal(await visibleRows.inputValue(), '12', 'Double-clicking the track still seeks instead of resetting');
+  await tab(desktop, 'Style').click();
+  await group(style, 'Typography').click();
+  const styleSliders = [
+    'Bar corner radius', 'Background track opacity', 'Entity name size', 'Entity name weight',
+    'Numerical value size', 'Numerical value weight', 'Rank indicator size', 'Rank indicator weight',
+  ].map(name => style.getByRole('slider', { name, exact: true }));
+  await checkSliderResets(styleSliders);
+  await timeline.fill('0.625');
+  const duration = inspector.getByRole('slider', { name: 'Duration', exact: false });
+  await duration.press('Home');
+  await doubleClickThumb(duration);
+  assert.equal(await duration.inputValue(), '24');
+  assert.equal(await timeline.inputValue(), '0.625', 'Resetting duration preserves playhead');
+  await doubleClickThumb(timeline);
+  assert.equal(await timeline.inputValue(), '0');
+  assert.equal(await year(desktop).textContent(), '1950');
+  assert.ok(await desktop.getByRole('button', { name: 'Play', exact: true }).isEnabled());
+  assert.ok(await style.getByRole('slider', { name: 'Numerical value size', exact: true }).isVisible());
+  assert.equal(await rows(desktop).count(), 12, 'Resetting playback sliders preserves the authored row count');
+
+  await desktop.reload();
+  await ready(desktop);
+  const compositionBlock = id => chart.locator(`[data-component="${id}"]`);
+  const visibleOrder = () => chart.locator('[data-component]:visible').evaluateAll(nodes =>
+    nodes.map(node => node.getAttribute('data-component')));
+  const stableBox = await board(desktop).boundingBox();
+  assert.deepEqual(await visibleOrder(), ['editorial', 'time', 'ranking', 'source']);
+  const credit = () => compositionBlock('source').locator('.chart-source').allTextContents();
+  assert.deepEqual(await credit(), ['UN World Population Prospects 2024', 'Processed by Our World in Data']);
+  const edits = panel(desktop, 'Data');
+  await tab(desktop, 'Data').click();
+  const titleField = edits.getByRole('textbox', { name: 'Episode title', exact: true });
+  const subtitleField = edits.getByRole('textbox', { name: 'Episode subtitle', exact: true });
+  await titleField.fill('How the world population changed');
+  await subtitleField.fill('Historical estimates\nPeople counted at midyear');
+  assert.match(await compositionBlock('editorial').innerText(), /How the world population changed/);
+  assert.match(await compositionBlock('editorial').innerText(), /Historical estimates\s+People counted at midyear/);
+  await timeline.fill('0.625');
+  assert.equal(await year(desktop).textContent(), String(Math.floor(1950 + 73 * 0.625)));
+  sameBox(await board(desktop).boundingBox(), stableBox, 'Editing episode copy preserves camera');
+  const noOverlap = () => chart.locator('[data-component]:visible').evaluateAll(nodes =>
+    nodes.slice(1).every((node, index) => nodes[index].getBoundingClientRect().bottom
+      <= node.getBoundingClientRect().top + 0.5));
+  assert.ok(await noOverlap(), 'Multiline editorial copy fits without overlap');
+  await tab(desktop, 'Layout').click();
+  const component = id => layout.locator(`[data-component-id="${id}"]`);
+  const selectComponent = (id, name) => component(id).getByRole('button', { name, exact: true }).click();
+  await component('brand').getByRole('checkbox', { name: 'Show brand identity' }).check();
+  assert.match(await compositionBlock('brand').innerText(), /Worldframe/);
+  await selectComponent('brand', 'Brand identity');
+  await layout.getByRole('textbox', { name: 'Brand name' }).fill('Worldframe Lab');
+  assert.match(await compositionBlock('brand').innerText(), /Worldframe Lab/);
+  await choose(layout, 'Icon');
+  assert.equal(await compositionBlock('brand').locator('img, svg').count(), 1);
+  assert.doesNotMatch(await compositionBlock('brand').innerText(), /Worldframe Lab/);
+  await component('brand').getByRole('checkbox', { name: 'Show brand identity' }).uncheck();
+  await component('time').getByRole('button', { name: 'Move time indicator up' }).click();
+  assert.deepEqual(await visibleOrder(), ['time', 'editorial', 'ranking', 'source']);
+  const orderButtons = component('editorial').getByRole('button', { name: 'Move editorial header up' });
+  await orderButtons.press('Enter');
+  assert.deepEqual(await visibleOrder(), ['editorial', 'time', 'ranking', 'source']);
+  await selectComponent('time', 'Time indicator');
+  await layout.getByRole('checkbox', { name: 'Show progress bar' }).check();
+  await layout.getByRole('checkbox', { name: 'Show endpoint year labels' }).check();
+  const progressFill = compositionBlock('time').locator('.composition-time-progress');
+  assert.equal(await progressFill.evaluate(node => node.style.width), '62.5%');
+  await timeline.fill('0.5');
+  assert.equal(await progressFill.evaluate(node => node.style.width), '50%');
+  assert.equal(await year(desktop).textContent(), '1986');
+  await timeline.fill('0.625');
+  await layout.getByRole('checkbox', { name: 'Override spacing before' }).check();
+  await numeric(layout, 'Spacing before', 16);
+  const editorialBounds = await compositionBlock('editorial').boundingBox();
+  const timeBounds = await compositionBlock('time').boundingBox();
+  const artboardScale = (await board(desktop).boundingBox()).height / 640;
+  assert.ok(Math.abs((timeBounds.y - editorialBounds.y - editorialBounds.height) / artboardScale - 16) < 1,
+    'Component spacing override replaces the global spacing');
+  assert.match(await compositionBlock('time').innerText(), /1950\s+2023/);
+  assert.equal(await layout.getByRole('slider', { name: 'Visible ranking rows' }).count(), 0, 'Only selected controls appear');
+  assert.ok(await component('source').getByRole('checkbox', { name: 'Source attribution (always visible)' }).isDisabled());
+  await tab(desktop, 'Style').click();
+  const yearColor = () => year(desktop).evaluate(node => getComputedStyle(node).color);
+  const defaultYearColor = await yearColor();
+  await style.getByLabel('Accent color', { exact: true }).fill('#b9cc9e');
+  assert.equal(await progressFill.evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(185, 204, 158)');
+  assert.equal(await rows(desktop).first().locator('.chart-bar').evaluate(node => getComputedStyle(node).fill), 'rgb(185, 204, 158)');
+  await choose(style, 'Serif');
+  assert.match(await year(desktop).evaluate(node => getComputedStyle(node).fontFamily), /Georgia/);
+  assert.match(await rows(desktop).first().locator('.chart-country').evaluate(node => getComputedStyle(node).fontFamily), /Georgia/);
+  await choose(style, 'System');
+  await style.getByLabel('Primary text color', { exact: true }).fill('#e7cfc2');
+  await style.getByLabel('Secondary text color', { exact: true }).fill('#e7cfc2');
+  assert.notEqual(await yearColor(), defaultYearColor, 'Time indicator inherits its token');
+  await style.getByLabel('Time text color', { exact: true }).fill('#aad1cc');
+  assert.equal(await yearColor(), 'rgb(170, 209, 204)');
+  await style.getByLabel('Primary text color', { exact: true }).fill('#eeeeee');
+  await style.getByLabel('Secondary text color', { exact: true }).fill('#eeeeee');
+  assert.equal(await yearColor(), 'rgb(170, 209, 204)', 'Override wins over shared changes');
+  await style.getByRole('button', { name: 'Reset time text color to inherited' }).click();
+  assert.equal(await yearColor(), 'rgb(238, 238, 238)');
+  await numeric(style, 'Time font size', 108);
+  assert.ok(await noOverlap(), 'A larger year remains in the stack');
+  assert.equal(await timeline.inputValue(), '0.625');
+  await tab(desktop, 'Layout').click();
+  await selectComponent('editorial', 'Editorial header');
+  await layout.getByRole('checkbox', { name: 'Show title', exact: true }).uncheck();
+  assert.doesNotMatch(await compositionBlock('editorial').innerText(), /How the world population changed/);
+  await layout.getByRole('checkbox', { name: 'Show title', exact: true }).check();
+  await tab(desktop, 'Style').click();
+  await numeric(style, 'Editorial font size', 52);
+  await numeric(style, 'Editorial line height', 180);
+  await tab(desktop, 'Data').click();
+  await titleField.fill('A long editorial title that asks for substantially more room than is available in this layout. '.repeat(2));
+  await subtitleField.fill('A longer subtitle that illustrates the layout warning.\n'.repeat(6));
+  await inspector.locator('.layout-warning').waitFor();
+  assert.match(await inspector.locator('.layout-warning').textContent(), /fit|room|space/i);
+  assert.deepEqual(await credit(), ['UN World Population Prospects 2024', 'Processed by Our World in Data']);
+  const sourceBounds = await compositionBlock('source').boundingBox();
+  assert.ok(sourceBounds.y >= stableBox.y && sourceBounds.y + sourceBounds.height <= stableBox.y + stableBox.height);
+  await titleField.fill('A short title');
+  await subtitleField.fill('');
+  await tab(desktop, 'Style').click();
+  await style.getByRole('button', { name: 'Reset creative settings' }).click();
+  await inspector.locator('.layout-warning').waitFor({ state: 'hidden' });
+  assert.match(await compositionBlock('editorial').innerText(), /A short title/);
+  assert.deepEqual(await visibleOrder(), ['editorial', 'time', 'ranking', 'source']);
+  assert.equal(await timeline.inputValue(), '0.625');
+  sameBox(await board(desktop).boundingBox(), stableBox, 'Composition editing preserves viewport transforms');
 
   const fixture = JSON.parse(readFileSync(new URL('../public/data/population-un-wpp-2024.json', import.meta.url), 'utf8'));
   fixture.entities = fixture.entities.slice(0, 12).map((entity, index) => ({
@@ -491,7 +656,7 @@ try {
     const playback = await mobilePanel.getByRole('region', { name: 'Playback' }).boundingBox();
     assert.ok(playback.y >= 0 && playback.y + playback.height <= height);
   }
-  console.log(`Browser smoke passed at ${target}: responsive dock, keyboard and pointer focus, canvas, playback, assets, and mobile recovery.`);
+  console.log(`Browser smoke passed at ${target}: composition authoring, layout validation, ranking, playback, viewport, assets, and mobile recovery.`);
 } finally {
   await browser.close();
 }

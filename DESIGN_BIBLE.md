@@ -10,8 +10,15 @@ The creative director designs and approves hierarchy, composition, motion behavi
 - Place a compact, bottom-center viewport toolbar over the canvas. It is fixed to the viewport, not the artboards, and contains only navigation and inspector visibility controls. Fit keeps artboards clear of the toolbar.
 - Keep playback visible at the top of an open inspector. Contextual tabs sit below it; tab content scrolls independently. Keep compact, collapsible artboard management below playback. Creative parameters belong in the inspector, not on the canvas or in the viewport toolbar.
 - Establish hierarchy through spacing, typography and tonal graphite surfaces. Prefer filled controls over outlines. Use subtle artboard labels and selection cues outside rendered content. Keep controls labeled and keyboard operable, with visible keyboard focus and no persistent focus ring on ordinary pointer interaction.
+- Double-clicking a slider knob or pressing Enter on a focused slider resets only that slider to its default. Track clicks still adjust the value normally.
 - The canvas is navigable, not editable. Use it to pan, zoom and select artboards. Initial placement is automatic. Keep movement direct, with no added inertia or animated reframing. Panel resizing preserves camera scale and the point at the center of the canvas.
 - Output dimensions and rendering are independent of the viewport. Future layouts can share one timeline for comparison, without putting creative controls or playback state inside the artboards.
+
+## Composition authoring
+
+- Assemble stories from reusable components using a parameter-driven vertical stack. Order, visibility, padding, alignment and gaps are authored in the inspector, not by moving elements on the canvas. Text wraps in the stack and takes only the space it needs; visualization can use the remaining space.
+- Keep episode copy separate from creative styling and source lines in dataset metadata. Attribution cannot be hidden. An overfull layout shows an inspector warning and a source-only fallback until the author makes room. The ranking fills the available width; use its own label and value alignment controls to style that space.
+- Share font and color tokens across components. A local override affects only its component, and reset restores inheritance. The Worldframe globe and preset are provisional. The new brand block is hidden by default to retain the earlier opening composition.
 
 ## Ranking Lab
 

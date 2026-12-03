@@ -3,6 +3,7 @@ export const populationSource = {
   title: 'World Population Prospects 2024',
   provider: 'United Nations',
   processor: 'Our World in Data',
+  attribution: ['UN World Population Prospects 2024', 'Processed by Our World in Data'],
   url: 'https://ourworldindata.org/grapher/population-unwpp',
   asset: 'data/population-un-wpp-2024.json',
 } as const;

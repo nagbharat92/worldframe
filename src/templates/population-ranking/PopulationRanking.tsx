@@ -1,68 +1,85 @@
-import { useId, useMemo, type CSSProperties } from 'react';
-import type { RankingCreative } from '../../components/ranking/creative';
+import { useMemo } from 'react';
+import { Attribution } from '../../components/composition/Attribution';
+import { Brand } from '../../components/composition/Brand';
+import { CompositionStack } from '../../components/composition/CompositionStack';
+import { Editorial } from '../../components/composition/Editorial';
+import { Time } from '../../components/composition/Time';
+import { resolveRankingCreative, type CompositionCreative } from '../../components/composition/creative';
 import { RankingChart } from '../../components/ranking/RankingChart';
 import { createRankingFrame, formatPeople, formatPopulation, populationScale } from '../../components/ranking/ranking';
-import { contrastingText } from '../../components/ranking/rowLayout';
 import type { PopulationDataset } from '../../datasets/population';
 import { yearAt } from '../../timeline/timeline';
 import { flagUrl } from './flags';
 import './composition.css';
 
-export const rankingTemplateVersion = 'population-ranking@0.3.0';
+export const rankingTemplateVersion = 'population-ranking@0.4.0';
+const rankingHeaderHeight = 42;
+
+function WorldframeGlobe() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <circle cx="8" cy="8" r="7.5" fill="var(--composition-background)" stroke="currentColor" />
+      <g fill="none" stroke="currentColor">
+        <ellipse cx="8" cy="8" rx="3.1" ry="7" />
+        <path d="M1 8h14" />
+      </g>
+    </svg>
+  );
+}
 
 interface PopulationRankingProps {
   dataset: PopulationDataset;
   progress: number;
-  creative: RankingCreative;
+  creative: CompositionCreative;
   title: string;
-  attribution: readonly [string, string];
+  subtitle: string;
+  attribution: readonly string[];
+  onLayoutWarning?: (message: string | null) => void;
 }
 
-export function PopulationRanking({ dataset, progress, creative, title, attribution }: PopulationRankingProps) {
-  const labelId = useId();
-  const { layout, style } = creative;
+export function PopulationRanking({
+  dataset, progress, creative, title, subtitle, attribution, onLayoutWarning,
+}: PopulationRankingProps) {
+  const rankingCreative = resolveRankingCreative(creative);
+  const { layout } = rankingCreative;
   const year = yearAt(dataset.startYear, dataset.endYear, progress);
   const frame = createRankingFrame(dataset, year, layout.visibleRows);
   const scaleMax = useMemo(() => populationScale(dataset), [dataset]);
   const yearLabel = Math.floor(year);
   const status = Number.isInteger(year) ? 'Midyear estimate' : 'Between estimates';
-  const left = layout.horizontalPadding;
-  const right = 360 - left;
-  const top = layout.verticalPadding;
-  const bottom = 640 - top;
-  const yearFontSize = 76 - Math.max(0, left - 38) * 0.85;
-  const headerRuleY = top + 103;
-  const columnHeaderY = headerRuleY + layout.sectionSpacing;
-  const rowsY = columnHeaderY + 18;
-  const footerRuleY = bottom - 17 - layout.sectionSpacing;
-  const palette = {
-    '--cp-surface': style.backgroundColor,
-    '--cp-text': contrastingText(style.primaryTextColor, style.backgroundColor),
-    '--cp-text-soft': contrastingText(style.secondaryTextColor, style.backgroundColor),
-  } as CSSProperties;
+  const hasEditorial = (creative.editorial.showTitle && title) || (creative.editorial.showSubtitle && subtitle);
+  const hasBrand = creative.brand.treatment !== 'text' || creative.brand.name;
+  // Keep a useful per-lane budget without changing V0.3's local row-fit policy.
+  const minimumRankingHeight = rankingHeaderHeight + 16
+    + layout.visibleRows * (layout.arrangement === 'above' ? 20 : 18);
+
   return (
-    <svg className="ranking-composition" viewBox="0 0 360 640" role="group" aria-labelledby={labelId}
-      focusable="false" data-arrangement={layout.arrangement} style={palette}>
-      <title id={labelId}>{title}, {yearLabel}. {status}.</title>
-      <text className="chart-kicker" x={left} y={top + 10}>Historical population</text>
-      <text className="chart-year" x={left - 3} y={top + 84} data-year={yearLabel}
-        style={{ fontSize: yearFontSize }}>{yearLabel}</text>
-      <text className="chart-note" textAnchor="end" x={right} y={top + 79}>{status}</text>
-      <line className="chart-rule" x1={left} x2={right} y1={headerRuleY} y2={headerRuleY} />
-      <text className="chart-kicker" x={left} y={columnHeaderY}>Countries and areas</text>
-      <text className="chart-kicker" x={right} y={columnHeaderY} textAnchor="end">People</text>
-      <RankingChart frame={frame} creative={creative} scaleMax={scaleMax}
-        bounds={{ x: left, y: rowsY, width: right - left, height: footerRuleY - rowsY }}
-        label="Population ranking" emptyLabel="No estimates at this position"
-        formatValue={formatPopulation} formatAccessibleValue={formatPeople}
-        rowDataAttributes={row => ({ 'data-country': row.id })}
-        renderIdentity={({ id }) => {
-          const url = flagUrl(id);
-          return url ? <img className="chart-flag" src={url} alt="" draggable={false} /> : null;
-        }} />
-      <line className="chart-rule" x1={left} x2={right} y1={footerRuleY} y2={footerRuleY} />
-      <text className="chart-source" x={left} y={bottom - 17}>{attribution[0]}</text>
-      <text className="chart-source chart-source-secondary" x={left} y={bottom}>{attribution[1]}</text>
-    </svg>
+    <CompositionStack className="ranking-composition" role="group" aria-label="Population ranking"
+      data-arrangement={layout.arrangement} stack={creative.stack} tokens={creative.tokens}
+      minimumRankingHeight={minimumRankingHeight} onLayoutWarning={onLayoutWarning}
+      blocks={{
+        brand: hasBrand ? <Brand settings={creative.brand} icon={<WorldframeGlobe />} /> : null,
+        editorial: hasEditorial ? <Editorial settings={creative.editorial} title={title} subtitle={subtitle} /> : null,
+        time: <Time settings={creative.time} year={yearLabel} status={status} progress={progress}
+          startYear={dataset.startYear} endYear={dataset.endYear} />,
+        source: <Attribution settings={creative.source} lines={attribution} backgroundColor={creative.tokens.backgroundColor} />,
+      }}
+      renderRanking={({ width, height }) => (
+        <svg className="composition-ranking-chart" viewBox={`0 0 ${width} ${height}`} focusable="false"
+          preserveAspectRatio="none">
+          <line className="chart-rule" x2={width} y1={0.5} y2={0.5} />
+          <text className="chart-kicker" y={25}>Countries and areas</text>
+          <text className="chart-kicker" x={width} y={25} textAnchor="end">People</text>
+          <RankingChart frame={frame} creative={rankingCreative} scaleMax={scaleMax}
+            bounds={{ x: 0, y: rankingHeaderHeight, width, height: height - rankingHeaderHeight }}
+            label="Population ranking" emptyLabel="No estimates at this position"
+            formatValue={formatPopulation} formatAccessibleValue={formatPeople}
+            rowDataAttributes={row => ({ 'data-country': row.id })}
+            renderIdentity={({ id }) => {
+              const url = flagUrl(id);
+              return url ? <img className="chart-flag" src={url} alt="" draggable={false} /> : null;
+            }} />
+        </svg>
+      )} />
   );
 }

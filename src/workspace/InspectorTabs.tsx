@@ -6,7 +6,7 @@ export interface InspectorTab {
   content: ReactNode;
 }
 
-export function InspectorTabs({ tabs, children }: { tabs: readonly InspectorTab[]; children: ReactNode }) {
+export function InspectorTabs({ tabs, children, notice }: { tabs: readonly InspectorTab[]; children: ReactNode; notice?: ReactNode }) {
   const instance = useId();
   const [active, setActive] = useState(0);
   const scroll = useRef<HTMLDivElement>(null);
@@ -32,13 +32,16 @@ export function InspectorTabs({ tabs, children }: { tabs: readonly InspectorTab[
 
   return (
     <>
-      <div className="inspector-tabs" role="tablist" aria-label="Inspector properties">
-        {tabs.map(({ id, label }, index) => (
-          <button type="button" className="panel-button" role="tab" key={id}
-            id={`${instance}-${id}-tab`} aria-controls={`${instance}-${id}-panel`}
-            aria-selected={index === active} tabIndex={index === active ? 0 : -1}
-            onClick={() => activate(index)} onKeyDown={event => move(event, index)}>{label}</button>
-        ))}
+      <div>
+        <div className="inspector-tabs" role="tablist" aria-label="Inspector properties">
+          {tabs.map(({ id, label }, index) => (
+            <button type="button" className="panel-button" role="tab" key={id}
+              id={`${instance}-${id}-tab`} aria-controls={`${instance}-${id}-panel`}
+              aria-selected={index === active} tabIndex={index === active ? 0 : -1}
+              onClick={() => activate(index)} onKeyDown={event => move(event, index)}>{label}</button>
+          ))}
+        </div>
+        {notice}
       </div>
       <div className="inspector-body" ref={scroll}>
         {children}

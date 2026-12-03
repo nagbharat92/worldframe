@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { defaultRankingCreative, type RankingCreative } from '../../components/ranking/creative';
+import { defaultCompositionCreative, type ComponentId } from '../../components/composition/creative';
 import { loadPopulation, populationSource, type PopulationDataset } from '../../datasets/population';
 import { populationEpisode as episode } from '../../episodes/population-history';
 import { PopulationRanking } from '../../templates/population-ranking/PopulationRanking';
@@ -7,8 +7,9 @@ import { yearAt } from '../../timeline/timeline';
 import { useTimeline } from '../../timeline/useTimeline';
 import { Icon } from '../../workspace/Icons';
 import { LabWorkspace } from '../../workspace/LabWorkspace';
+import { ResettableSlider } from '../../workspace/ResettableSlider';
 import { arrangeArtboards } from '../../workspace/viewport';
-import { LayoutControls, StyleControls } from './CreativeControls';
+import { CompositionLayoutControls, CompositionStyleControls } from './CompositionControls';
 
 type DatasetState = { status: 'loading' } | { status: 'ready'; dataset: PopulationDataset }
   | { status: 'error'; message: string };
@@ -23,7 +24,10 @@ function formatTime(seconds: number) {
 }
 
 export function RankingLab() {
-  const [creative, setCreative] = useState(defaultRankingCreative);
+  const [creative, setCreative] = useState(defaultCompositionCreative);
+  const [selected, select] = useState<ComponentId>('ranking');
+  const [episodeContent, setEpisodeContent] = useState<{ title: string; subtitle: string }>(episode.content);
+  const [layoutWarning, setLayoutWarning] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [data, setData] = useState<DatasetState>({ status: 'loading' });
   const timeline = useTimeline(episode.duration.initial);
@@ -48,16 +52,10 @@ export function RankingLab() {
     setAttempt(value => value + 1);
   }
 
-  function updateCreative<G extends Exclude<keyof RankingCreative, 'schemaVersion'>, K extends keyof RankingCreative[G]>(
-    group: G, key: K, value: RankingCreative[G][K],
-  ) {
-    setCreative(current => current[group][key] === value ? current
-      : { ...current, [group]: { ...current[group], [key]: value } });
-  }
-
   const composition = dataset
     ? <PopulationRanking dataset={dataset} progress={timeline.progress}
-        creative={creative} title={episode.title} attribution={episode.attribution} />
+        creative={creative} title={episodeContent.title} subtitle={episodeContent.subtitle}
+        attribution={populationSource.attribution} onLayoutWarning={setLayoutWarning} />
     : <div className="preview-message" role={data.status === 'loading' ? 'status' : 'alert'}>
         {data.status === 'loading' ? 'Loading population data…' : 'Population data could not load.'}
       </div>;
@@ -88,10 +86,10 @@ export function RankingLab() {
           </output>
         </div>
         <label className="sr-only" htmlFor="playhead">Timeline position</label>
-        <input id="playhead" aria-valuetext={year === null ? undefined
+        <ResettableSlider id="playhead" aria-valuetext={year === null ? undefined
           : `${year.toFixed(Number.isInteger(year) ? 0 : 1)} on the timeline`}
-          type="range" min="0" max="1" step="0.0001" value={timeline.progress}
-          disabled={!dataset} onChange={event => timeline.seek(event.currentTarget.valueAsNumber)} />
+          min={0} max={1} step={0.0001} value={timeline.progress} resetValue={0}
+          disabled={!dataset} onValueChange={timeline.seek} />
         {dataset && (
           <div className="timeline-bounds">
             <span>{dataset.startYear}</span><span>{dataset.endYear}</span>
@@ -101,14 +99,28 @@ export function RankingLab() {
           <label className="control-label" htmlFor="duration">
             Duration <output htmlFor="duration">{timeline.duration} s</output>
           </label>
-          <input id="duration" type="range" min={episode.duration.min} max={episode.duration.max}
-            step={episode.duration.step} value={timeline.duration}
+          <ResettableSlider id="duration" min={episode.duration.min} max={episode.duration.max}
+            step={episode.duration.step} value={timeline.duration} resetValue={episode.duration.initial}
             aria-valuetext={`${timeline.duration} seconds`}
-            onChange={event => timeline.setDuration(event.currentTarget.valueAsNumber)} />
+            onValueChange={timeline.setDuration} />
         </div>
       </section>
   );
   const datasetControls = (
+    <>
+      <section className="episode-fields" aria-labelledby="episode-heading">
+        <h2 id="episode-heading">Episode</h2>
+        <label>
+          <span>Episode title</span>
+          <textarea rows={2} maxLength={240} value={episodeContent.title}
+            onChange={event => setEpisodeContent({ ...episodeContent, title: event.currentTarget.value })} />
+        </label>
+        <label>
+          <span>Episode subtitle</span>
+          <textarea rows={3} maxLength={400} value={episodeContent.subtitle}
+            onChange={event => setEpisodeContent({ ...episodeContent, subtitle: event.currentTarget.value })} />
+        </label>
+      </section>
       <section aria-labelledby="dataset-heading">
         <h2 id="dataset-heading">Dataset</h2>
         <p className="source-title">{populationSource.title}</p>
@@ -133,19 +145,22 @@ export function RankingLab() {
           Flag asset license <Icon name="external" />
         </a>
       </section>
+    </>
   );
-  const resetCreative = <button type="button" className="panel-button creative-reset" disabled={creative === defaultRankingCreative}
-    onClick={() => setCreative(defaultRankingCreative)}>Reset creative settings</button>;
+  const resetCreative = <button type="button" className="panel-button creative-reset" disabled={creative === defaultCompositionCreative}
+    onClick={() => setCreative(defaultCompositionCreative)}>Reset creative settings</button>;
+  const inspectorControls = { creative, setCreative, selected, select };
   return (
     <LabWorkspace title="Ranking Lab" artboards={artboards} playback={playback}
+      inspectorNotice={layoutWarning && <p className="layout-warning" role="status">{layoutWarning}</p>}
       tabs={[
         { id: 'layout', label: 'Layout', content: <>
           {resetCreative}
-          <LayoutControls creative={creative} update={updateCreative} />
+          <CompositionLayoutControls {...inspectorControls} />
         </> },
         { id: 'style', label: 'Style', content: <>
           {resetCreative}
-          <StyleControls creative={creative} update={updateCreative} />
+          <CompositionStyleControls {...inspectorControls} />
         </> },
         { id: 'motion', label: 'Motion', content: <p className="control-hint">
           Rank transitions and value interpolation use the timeline above. There are no editable motion properties.
