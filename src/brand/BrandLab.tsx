@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { PopulationDataset } from '../datasets/population';
+import { populationSource, type PopulationDataset } from '../datasets/population';
+import { PopulationSourceDetails } from '../datasets/PopulationSourceDetails';
 import { LabWorkspace } from '../workspace/LabWorkspace';
 import type { Artboard } from '../workspace/viewport';
 import { approveBrandAsset, brandKey, colorRoles, createBrandAsset, importBrandAsset, parseBrandAsset,
@@ -21,7 +22,7 @@ const modes: { id: Mode; label: string }[] = [
   { id: 'collection', label: 'Collection' },
 ];
 const initialCollection: CollectionCover[] = [
-  { id: 'cover-1', title: 'A world of people', palette: 'lilac', variant: 'sticker' },
+  { id: 'cover-1', title: "The world's population", palette: 'lilac', variant: 'sticker' },
   { id: 'cover-2', title: 'Population histories', palette: 'ink-and-candy', variant: 'number' },
   { id: 'cover-3', title: 'The rise of cities', palette: 'butter', variant: 'shapes' },
   { id: 'cover-4', title: 'Living longer', palette: 'rose', variant: 'plain' },
@@ -116,15 +117,17 @@ export function BrandLab({ dataset, datasetError, retryDataset, onDirtyChange }:
   const [pending, setPending] = useState<Record<string, BrandAsset>>({});
   const [notice, setNotice] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>('color');
-  const [title, setTitle] = useState('A world\nof people.');
+  const [title, setTitle] = useState("The world's\npopulation");
   const [subtitle, setSubtitle] = useState('');
   const [rowCount, setRowCount] = useState(5);
   const [swatches, setSwatches] = useState(false);
   const [mobile, setMobile] = useState(false);
   const [insideBars, setInsideBars] = useState(false);
+  const [sourceOnArt, setSourceOnArt] = useState<'tag' | 'none' | 'full'>('tag');
   const [covers, setCovers] = useState(initialCollection);
   const [coverId, setCoverId] = useState(initialCollection[0].id);
   const upload = useRef<HTMLInputElement>(null);
+  const sourceOnArtId = useId();
   const records = useMemo(() => store.records.map(asset => pending[brandKey(asset)] ?? asset), [store.records, pending]);
   const palettes = assetsOf(records, 'palette');
   const typefaces = assetsOf(records, 'typography');
@@ -291,7 +294,8 @@ export function BrandLab({ dataset, datasetError, retryDataset, onDirtyChange }:
   }));
   const selectedArtboardId = mode === 'color' ? brandKey(palette) : mode === 'typography' ? brandKey(typography)
     : cover.id;
-  const contrast = specimenContrast(palette.value, typography.value, treatment.value, insideBars, Boolean(subtitle));
+  const contrast = specimenContrast(palette.value, typography.value, treatment.value, insideBars, Boolean(subtitle),
+    sourceOnArt !== 'none' || populationSource.requiresOnArtAttribution);
   const decorative = specimenDecorativeContrast(palette.value, treatment.value);
   function specimen(card: typeof cards[number], mobileView = false) {
     const index = covers.findIndex(item => item.id === card.id);
@@ -302,7 +306,7 @@ export function BrandLab({ dataset, datasetError, retryDataset, onDirtyChange }:
     if (!dataset) return <div className="preview-message" role="status">{datasetError ? 'Preview unavailable' : 'Loading specimens…'}</div>;
     return <BrandSpecimen palette={card.palette.value} typography={card.typography.value} treatment={treatment.value}
       form={form.value} dataset={dataset} title={title} subtitle={subtitle} rowCount={rowCount}
-      insideBars={mode === 'color' && insideBars} />;
+      insideBars={mode === 'color' && insideBars} sourceOnArt={sourceOnArt} />;
   }
   function moveCover(delta: number) {
     setCovers(previous => {
@@ -334,6 +338,17 @@ export function BrandLab({ dataset, datasetError, retryDataset, onDirtyChange }:
             </label>
             <label className="brand-inline-option"><input type="checkbox" checked={insideBars}
               onChange={event => setInsideBars(event.currentTarget.checked)} /> Compare labels inside bars</label>
+            <div className="brand-field"><label htmlFor={sourceOnArtId}>On-art attribution</label>
+              <select id={sourceOnArtId} value={sourceOnArt} onChange={event => {
+                const next = event.currentTarget.value;
+                if (next === 'tag' || next === 'none' || next === 'full') setSourceOnArt(next);
+              }}>
+                <option value="tag">Sources in caption</option>
+                <option value="none">None</option>
+                <option value="full">Full source credit</option>
+              </select>
+            </div>
+            <details><summary>Source details</summary><PopulationSourceDetails /></details>
           </div>
         </details>
         <details className="property-group">

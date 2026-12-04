@@ -6,11 +6,17 @@ Worldframe's publications should feel like editorial motion design, not screensh
 
 The graphite application chrome is a separate design system. Brand Lab specimens are exploratory comparisons, not approval of individual palettes, typography systems, a new logo, or a production template.
 
+## Minimum Meaningful Information
+
+Every visible element must help the viewer understand the story or experience it. Start with a headline that names the subject, then keep the entity names, concise values, proportional bars, an independent year, a quiet signature, and an optional source tag. Leave negative space on purpose. Apply the same rule to every visualization engine: remove repetition, not the information needed to interpret the data correctly.
+
+Separate publication artwork from supporting metadata. Keep the provider, dataset edition, processor, source links, methodology, license and credit together in the source details. “Sources in caption” is an optional plain-text tag for an artwork preview, not a substitute for complete attribution when distributing the work. Use the full on-art credit if a source requires it. This release does not generate captions.
+
 ## Color and typography
 
 - Palette roles are canvas background, primary and secondary foregrounds, primary and secondary accents, data fill and track, highlight, sticker surface and foreground, subtle surface, and divider. Roles can share a color. Renderers resolve roles to authored colors; explicit component overrides may take precedence. Do not recolor an external identity asset to match a palette.
-- Let the pastel background carry the color personality. Use deep foregrounds and warm cream sticker surfaces where they help contour and legibility. The twelve updated starting palettes apply to a fresh library and are not an update to any saved draft or approved version.
-- The default ranking study has a signature, editorial headline, five unnumbered rows, a prominent year, and compact source credit. Thick pill-shaped fills stay proportional to measured values; tracks are tonal, and labels and values sit above the bars. Retain the meaning of the abbreviations and the dataset credit rather than repeating headings. These presentation choices apply to Brand Lab, not to existing Ranking Lab templates.
+- Use backgrounds like tinted paper. Put the richer color into data fills and accents, pair it with deeper text and quiet tracks, and keep Ink & Candy as the intentional dark exception. Warm cream is a starting point for coordinating sticker contours with the surface. The refined built-ins replace only exact, untouched V0.7.1 seed drafts on load. Customized drafts and approved versions retain their values.
+- Thick pill-shaped fills stay proportional to the values; labels and values sit above the bars. The year stands on its own rather than sharing a footer with methodological notes. Keep these shared rendering choices in Brand Lab and the fresh Ranking Lab default without restyling existing saved templates.
 - Keep comparisons controlled. Color shares one story and geometry; Typography isolates type; Collection compares nine static 4:5 covers in three columns. Covers mix live type, stickers, abstract forms, and numeric statements, rather than repeating the chart. The phone-size preview measures readability, not platform cropping. Form is no longer a mode; legacy geometry assets remain compatible.
 - Use a hierarchy of display, section, supporting text, entity label, numerical value, time, attribution, and signature. Prefer tabular figures for comparable numerical labels. Review wrapping, counters, punctuation, and the smallest supporting text at phone size.
 - Fraunces and Manrope are self-hosted variable Latin fonts under SIL OFL 1.1. The [pinned packages and license notices](public/fonts/README.md) document coverage, weights, and provenance.

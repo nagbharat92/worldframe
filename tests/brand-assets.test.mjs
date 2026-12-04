@@ -4,7 +4,7 @@ import {
   approveBrandAsset, brandKey, colorRoles, createBrandAsset, importBrandAsset, parseBrandAsset,
   reviseBrandAsset, typographyRoles,
 } from '../src/brand/assets.ts';
-import { formSeeds, paletteSeeds, treatmentSeeds, typeSeeds } from '../src/brand/seeds.ts';
+import { formSeeds, paletteSeeds, refreshUntouchedPalette, treatmentSeeds, typeSeeds } from '../src/brand/seeds.ts';
 
 const portable = value => JSON.parse(JSON.stringify(value));
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
@@ -45,15 +45,35 @@ test('refined palette seeds retain their family IDs and readable text', () => {
     'terracotta', 'pistachio', 'periwinkle', 'lemon', 'ink-and-candy',
   ]);
   const backgrounds = Object.fromEntries(paletteSeeds.map(({ id, value }) => [id, value.background]));
-  assert.equal(backgrounds.lilac, '#C5B0F5');
-  assert.equal(backgrounds.pistachio, '#BDE9A5');
-  assert.equal(backgrounds.butter, '#F9EC9B');
-  assert.equal(backgrounds.rose, '#F5C7D9');
+  assert.deepEqual(Object.values(backgrounds), [
+    '#F0F4E9', '#FCF9E8', '#EDF5FA', '#FCF0E9', '#F4EFFA', '#FCF0F4',
+    '#EDF7F4', '#F8F0E7', '#F2F6E7', '#F0F3FC', '#FCFBE5', '#272824',
+  ]);
   for (const { name, value } of paletteSeeds) {
     assert.equal(value.dataFill, value.primaryAccent);
     assert.ok(ratio(value.secondaryForeground, value.background) >= 4.5, `${name} supporting text`);
     assert.ok(ratio(value.stickerForeground, value.stickerSurface) >= 4.5, `${name} sticker text`);
   }
+});
+
+test('only an exact untouched V0.7.1 draft receives the refined palette', () => {
+  const old = {
+    ...paletteSeeds[0],
+    value: {
+      background: '#D9E7C3', foreground: '#164435', secondaryForeground: '#335C4A',
+      primaryAccent: '#59885D', secondaryAccent: '#B5CE9B', dataFill: '#59885D', dataTrack: '#BCD2A4',
+      highlight: '#B5CE9B', stickerSurface: '#FCF6EB', stickerForeground: '#164435',
+      subtleSurface: '#CCDEB5', divider: '#A2B99B',
+    },
+  };
+  assert.deepEqual(refreshUntouchedPalette(old), paletteSeeds[0]);
+  const custom = { ...old, value: { ...old.value, foreground: '#123456' } };
+  assert.equal(refreshUntouchedPalette(custom), custom);
+  const renamed = { ...old, name: 'Custom Matcha' };
+  assert.equal(refreshUntouchedPalette(renamed), renamed);
+  const [approved] = approveBrandAsset([old], old);
+  assert.equal(refreshUntouchedPalette(approved), approved);
+  assert.equal(approved.value.background, '#D9E7C3');
 });
 
 test('strict import rejects invalid envelope, fields, and non-JSON object shapes', () => {

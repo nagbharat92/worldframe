@@ -23,7 +23,7 @@ const thresholdFor = ({ size, weight }: Typography[keyof Typography]) =>
   size >= 24 || (size >= 56 / 3 && weight >= 700) ? 3 : 4.5;
 
 export function specimenContrast(palette: Palette, typography: Typography, treatment: Treatment,
-  insideBars = false, supportingCopy = false): readonly ContrastCheck[] {
+  insideBars = false, supportingCopy = false, showSource = true): readonly ContrastCheck[] {
   const check = (label: string, role: keyof Typography, foreground = palette[typography[role].color],
     background = palette.background, threshold = thresholdFor(typography[role])) =>
     ({ label, ratio: contrastRatio(foreground, background), threshold });
@@ -41,7 +41,7 @@ export function specimenContrast(palette: Palette, typography: Typography, treat
     ] : [check('Entity labels (country names) / background', 'entity', undefined, undefined, 4.5)]),
     check('Numerical values / background', 'value', undefined, undefined, 4.5),
     check('Year / background', 'time'),
-    check('Source attribution / background', 'attribution'),
+    ...(showSource ? [check('Source attribution / background', 'attribution')] : []),
     check('Brand signature / background', 'signature'),
   ];
 }

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { defaultCompositionCreative, type CompositionCreative } from '../components/composition/creative';
 import { creativeRanges } from '../components/ranking/creative';
 import { populationSource, type PopulationDataset } from '../datasets/population';
-import { PopulationRanking } from '../templates/population-ranking/PopulationRanking';
+import { PopulationRanking, type RankingSourceOnArt } from '../templates/population-ranking/PopulationRanking';
 import type { Form, Palette, Treatment, Typography } from './assets';
 import { brandTypeStyle, TextTreatment } from './TextTreatment';
 import './specimen.css';
@@ -17,12 +17,17 @@ export interface BrandSpecimenProps {
   subtitle: string;
   insideBars?: boolean;
   rowCount?: number;
+  sourceOnArt?: RankingSourceOnArt;
 }
 
 const base = defaultCompositionCreative;
 const coverCreative: CompositionCreative = {
   ...base,
-  motion: { ...base.motion, ranking: { ...base.motion.ranking, position: 'instant' } },
+  motion: {
+    ...base.motion,
+    timing: { ...base.motion.timing, intro: 0 },
+    ranking: { ...base.motion.ranking, position: 'instant' },
+  },
   stack: {
     ...base.stack,
     order: ['brand', 'editorial', 'ranking', 'time', 'source'],
@@ -43,18 +48,19 @@ const coverCreative: CompositionCreative = {
     visibility: { ...base.ranking.visibility, rank: false },
   },
 };
-const { intro, story } = coverCreative.motion.timing;
-const midpoint = intro + story / 2;
 const defaultRowCount = 5;
 
 export function BrandSpecimen({ palette, typography, treatment, form, dataset, title, subtitle,
-  insideBars = false, rowCount = defaultRowCount }: BrandSpecimenProps) {
+  insideBars = false, rowCount = defaultRowCount, sourceOnArt }: BrandSpecimenProps) {
   const [layoutWarning, setLayoutWarning] = useState<string | null>(null);
   const visibleRows = Number.isFinite(rowCount)
     ? Math.max(1, Math.min(creativeRanges.layout.visibleRows.max, Math.round(rowCount)))
     : defaultRowCount;
   const density = Math.max(0, visibleRows - defaultRowCount);
   const barHeight = insideBars ? Math.max(20, 30 - density * 2) : Math.max(8, 20 - density * 2);
+  const span = dataset.endYear - dataset.startYear;
+  // Sample a real observation near the midpoint; no intro offset keeps the time exact in the evaluator.
+  const snapshotSeconds = Math.floor(span / 2) / Math.max(1, span) * coverCreative.motion.timing.story;
   const creative: CompositionCreative = {
     ...coverCreative,
     stack: density >= 5 ? { ...coverCreative.stack, verticalPadding: 18 } : coverCreative.stack,
@@ -67,9 +73,10 @@ export function BrandSpecimen({ palette, typography, treatment, form, dataset, t
   };
   return (
     <div className="brand-specimen">
-      <PopulationRanking dataset={dataset} episodeSeconds={midpoint} creative={creative}
+      <PopulationRanking dataset={dataset} episodeSeconds={snapshotSeconds} creative={creative}
         title={title} subtitle={subtitle} attribution={populationSource.attribution}
-        brandTypography={typography} brandPalette={palette} onLayoutWarning={setLayoutWarning} specimenCover
+        brandTypography={typography} brandPalette={palette} onLayoutWarning={setLayoutWarning}
+        specimenCover sourceOnArt={sourceOnArt}
         editorialSlot={title || subtitle ? (
           <header className="brand-specimen-editorial">
             {title && <TextTreatment text={title} type={typography.display} palette={palette} treatment={treatment} />}

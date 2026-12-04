@@ -1,5 +1,5 @@
 import { importBrandAsset, type BrandAsset } from './assets';
-import { formSeeds, paletteSeeds, treatmentSeeds, typeSeeds } from './seeds';
+import { formSeeds, paletteSeeds, refreshUntouchedPalette, treatmentSeeds, typeSeeds } from './seeds';
 
 const key = 'worldframe:brand-lab:assets:1';
 export const initialBrandAssets: BrandAsset[] = [...paletteSeeds, ...typeSeeds, ...treatmentSeeds, ...formSeeds];
@@ -9,7 +9,8 @@ export function readBrandLibrary() {
   if (raw === null) return { records: initialBrandAssets, raw };
   const entries: unknown = JSON.parse(raw);
   if (!Array.isArray(entries) || entries.length > 200) throw new Error('Invalid brand library.');
-  return { records: entries.reduce<BrandAsset[]>((records, entry) => importBrandAsset(records, entry), []), raw };
+  const records = entries.reduce<BrandAsset[]>((records, entry) => importBrandAsset(records, entry), []);
+  return { records: records.map(refreshUntouchedPalette), raw };
 }
 
 export function saveBrandLibrary(records: BrandAsset[], expected: string | null) {

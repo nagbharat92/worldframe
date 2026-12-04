@@ -290,36 +290,33 @@
   font-variant-numeric: tabular-nums;
 }
 
-.ranking-composition[data-specimen-cover] .brand-cover-time {
-  position: relative;
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
-  gap: 0 14px;
+.ranking-composition[data-specimen-cover] .composition-editorial {
+  color: var(--composition-primary);
 }
 
-.ranking-composition[data-specimen-cover] .brand-cover-time .chart-year {
-  width: auto;
-  font-size: clamp(36px, var(--cover-time-size), 72px);
-  line-height: 1;
+.ranking-composition[data-specimen-cover]:not([data-brand-typography]) .composition-editorial-subtitle {
+  font-size: 0.45em;
+  line-height: 1.3;
+  letter-spacing: normal;
 }
 
-.brand-cover-context {
-  display: flex;
-  flex-direction: column;
-  margin-inline-start: auto;
-  margin-block-end: 5px;
+.ranking-composition[data-specimen-cover]:not([data-brand-palette]) .composition-editorial-subtitle {
+  color: var(--composition-secondary);
+}
+
+.ranking-composition[data-source-on-art="tag"] .composition-attribution {
   color: var(--brand-attribution-color, var(--composition-secondary));
-  font: 650 11px/1.35 var(--brand-attribution-font, sans-serif);
-  text-align: end;
 }
 
-.brand-cover-sr-only {
+.ranking-composition[data-specimen-cover] .composition-time-current {
+  position: relative;
+}
+
+.ranking-composition[data-specimen-cover] :is(.chart-note, .brand-cover-sr-only) {
   position: absolute;
   width: 1px;
   height: 1px;
+  margin: 0;
   padding: 0;
   overflow: hidden;
   clip-path: inset(50%);

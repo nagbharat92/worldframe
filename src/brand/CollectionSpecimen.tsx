@@ -54,7 +54,7 @@ function CollectionShape({ variant, palette }: {
 }
 
 export function CollectionSpecimen({ palette, typography, treatment, title, variant, index }: CollectionSpecimenProps) {
-  const { signature, attribution, display, time } = typography;
+  const { signature, display, time } = typography;
   const collectionTitle = { ...display, width: 304, wrap: true,
     size: Math.max(24, Math.min(64, Math.round(display.size * headlineScale[variant]))) };
   const isSticker = variant === 'sticker';
@@ -92,7 +92,6 @@ export function CollectionSpecimen({ palette, typography, treatment, title, vari
             {isSticker && <CollectionShape variant="sticker" palette={palette} />}
             {variant === 'minimal' && <span className="brand-collection-dot" aria-hidden="true" />}
           </div>
-          <footer className="brand-collection-credit" style={brandTypeStyle(attribution, palette)}>Cover studies</footer>
         </div>
       </foreignObject>
     </svg>

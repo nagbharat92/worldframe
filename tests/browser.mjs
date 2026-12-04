@@ -10,6 +10,8 @@ const browser = await chromium.launch({
   headless: true,
 });
 const datasetPath = '**/data/population-un-wpp-2024.json';
+const preferenceKey = 'worldframe:ranking-lab:population-history:preferences';
+const classicCreative = JSON.parse(readFileSync(new URL('../templates/example-draft.json', import.meta.url))).creative;
 const rows = page => page.locator('[data-country]');
 const year = page => page.locator('[data-year]');
 const board = page => page.locator('[data-artboard-id=population-portrait]');
@@ -69,6 +71,13 @@ async function checkDock(page, width, height) {
 
 try {
   const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await desktop.addInitScript(({ preferenceKey, classicCreative }) => {
+    if (sessionStorage.getItem('ranking-regression-profile')) return;
+    sessionStorage.setItem('ranking-regression-profile', 'classic');
+    localStorage.setItem(preferenceKey, JSON.stringify({
+      creative: classicCreative, episodeContent: { title: 'Historical population', subtitle: '' }, loop: false,
+    }));
+  }, { preferenceKey, classicCreative });
   desktop.setDefaultTimeout(10000);
   const responses = [];
   const errors = [];
@@ -751,7 +760,6 @@ try {
   await ready(desktop);
   assert.equal(await visibleRows.inputValue(), '10');
   assert.equal(await duration.inputValue(), '36', 'Authored motion timing survives refresh');
-  const preferenceKey = 'worldframe:ranking-lab:population-history:preferences';
   await desktop.evaluate(key => {
     const saved = JSON.parse(localStorage.getItem(key));
     delete saved.creative.motion;

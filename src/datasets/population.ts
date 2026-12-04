@@ -3,8 +3,16 @@ export const populationSource = {
   title: 'World Population Prospects 2024',
   provider: 'United Nations',
   processor: 'Our World in Data',
+  edition: '2024 Online Edition, including the Togo interim revision',
   attribution: ['UN World Population Prospects 2024', 'Processed by Our World in Data'],
   url: 'https://ourworldindata.org/grapher/population-unwpp',
+  providerUrl: 'https://population.un.org/wpp/downloads/',
+  methodologyUrl: 'https://archive.ourworldindata.org/20261102-112946/grapher/population-unwpp.html',
+  license: 'CC BY 3.0 IGO',
+  licenseUrl: 'https://creativecommons.org/licenses/by/3.0/igo/',
+  processorLicenseUrl: 'https://ourworldindata.org/grapher/population-unwpp#how-to-cite',
+  // The bundled license permits credit alongside the artwork. Use full on-art credit if a source requires it.
+  requiresOnArtAttribution: false,
   asset: 'data/population-un-wpp-2024.json',
 } as const;
 

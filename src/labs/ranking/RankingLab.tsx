@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRankingBrandPreview } from '../../brand/RankingBrandPreview';
 import type { ComponentId, CompositionCreative } from '../../components/composition/creative';
+import { PopulationSourceDetails } from '../../datasets/PopulationSourceDetails';
 import { loadPopulation, populationSource, type PopulationDataset } from '../../datasets/population';
 import { populationEpisode as episode } from '../../episodes/population-history';
 import { motionWarnings, phaseLabels, sampleEpisode, totalDuration } from '../../motion/evaluate';
@@ -15,7 +16,8 @@ import { ResettableSlider } from '../../workspace/ResettableSlider';
 import { arrangeArtboards } from '../../workspace/viewport';
 import { CompositionLayoutControls, CompositionStyleControls } from './CompositionControls';
 import { EpisodePhaseStrip, MotionControls } from './MotionControls';
-import { defaultPreferences, episodeTextLimits, readPreferences, serializedDefaults, writePreferences } from './preferences';
+import { classicPreferences, defaultPreferences, editorialRankingCreative, episodeTextLimits, readPreferences,
+  serializedClassicDefaults, serializedDefaults, writePreferences } from './preferences';
 import { TemplateInspector } from './TemplateInspector';
 
 export interface RankingLabProps {
@@ -52,9 +54,10 @@ export function RankingLab({
   template, studioNotice, onSave, onApprove, onRevise, onExport, onDirtyChange,
 }: RankingLabProps) {
   const [stored] = useState(() => template
-    ? { values: { ...defaultPreferences, creative: template.creative }, warning: null }
+    ? { values: { ...classicPreferences, creative: template.creative }, warning: null }
     : readPreferences());
   const [workingCreative, setCreative] = useState<CompositionCreative>(stored.values.creative);
+  const { artwork } = stored.values;
   const [selected, select] = useState<ComponentId>('ranking');
   const [previewContent, setEpisodeContent] = useState(stored.values.episodeContent);
   const [storageWarning, setStorageWarning] = useState(stored.warning);
@@ -66,11 +69,12 @@ export function RankingLab({
   const brandPreview = useRankingBrandPreview();
   const creative = approved ? template.creative : workingCreative;
   const episodeContent = approved ? episode.content : previewContent;
+  const editorialArtwork = !template && artwork === 'editorial';
   const { motion } = creative;
   const timeline = useTimeline(totalDuration(stored.values.creative.motion.timing), stored.values.loop);
   const { loop } = timeline;
-  const serialized = useMemo(() => template ? null : JSON.stringify({ creative, episodeContent, loop }),
-    [template, creative, episodeContent, loop]);
+  const serialized = useMemo(() => template ? null : JSON.stringify({ creative, episodeContent, loop, artwork }),
+    [template, creative, episodeContent, loop, artwork]);
   const lastSaved = useRef(serialized);
   const savedCreative = template?.creative;
   const savedSnapshot = useMemo(() => savedCreative && creativeSnapshot(savedCreative), [savedCreative]);
@@ -97,9 +101,10 @@ export function RankingLab({
 
   function resetSettings() {
     if (!window.confirm('Reset composition, episode text, motion, and loop settings to their defaults?')) return;
-    setCreative(defaultPreferences.creative);
-    setEpisodeContent(defaultPreferences.episodeContent);
-    timeline.setPlaybackSettings(totalDuration(defaultPreferences.creative.motion.timing), defaultPreferences.loop, true);
+    const defaults = editorialArtwork ? defaultPreferences : classicPreferences;
+    setCreative(defaults.creative);
+    setEpisodeContent(defaults.episodeContent);
+    timeline.setPlaybackSettings(totalDuration(defaults.creative.motion.timing), defaults.loop, true);
   }
 
   function updateMotion(next: MotionSettings) {
@@ -142,6 +147,8 @@ export function RankingLab({
   const composition = dataset
     ? <PopulationRanking dataset={dataset} episodeSeconds={sample.seconds} brandPalette={brandPreview.palette}
         brandTypography={brandPreview.typography}
+        brandPreviewBaseline={editorialArtwork ? editorialRankingCreative : undefined}
+        specimenCover={editorialArtwork} sourceOnArt={!editorialArtwork || creative.source.separator ? 'full' : 'tag'}
         creative={creative} title={episodeContent.title} subtitle={episodeContent.subtitle}
         attribution={populationSource.attribution} onLayoutWarning={setLayoutWarning} />
     : <div className="preview-message" role={data.status === 'loading' ? 'status' : 'alert'}>
@@ -217,8 +224,7 @@ export function RankingLab({
       </section>}
       <section aria-labelledby="dataset-heading">
         <h2 id="dataset-heading">Dataset</h2>
-        <p className="source-title">{populationSource.title}</p>
-        <p className="control-hint">United Nations, processed by Our World in Data</p>
+        <PopulationSourceDetails />
         {data.status === 'error' && (
           <div className="dataset-error">
             <p className="control-hint">Population data could not load. {data.message}</p>
@@ -231,10 +237,7 @@ export function RankingLab({
           <div><dt>Units</dt><dd>People, 1 July</dd></div>
         </dl>
         <p className="control-hint">Playback either holds each annual estimate or interpolates between adjacent estimates.
-          Interpolated values are not new observations. No projections are shown.</p>
-        <a className="source-link" href={populationSource.url} target="_blank" rel="noreferrer">
-          View source <Icon name="external" />
-        </a>
+          No projections are shown.</p>
         <p className="control-hint">Flags are present-day identity markers, not historical flags.</p>
         <a className="source-link" href={`${import.meta.env.BASE_URL}flags/LICENSE`} target="_blank" rel="noreferrer">
           Flag asset license <Icon name="external" />
@@ -252,11 +255,18 @@ export function RankingLab({
       inspectorNotice={layoutWarning && <p className="layout-warning" role="status">{layoutWarning}</p>}
       inspectorFooter={!template && <div className="inspector-settings-footer">
         {storageWarning && <p className="control-hint" role="status">{storageWarning}</p>}
-        <button type="button" className="panel-button" disabled={serialized === serializedDefaults}
+        <button type="button" className="panel-button" disabled={serialized ===
+          (editorialArtwork ? serializedDefaults : serializedClassicDefaults)}
           onClick={resetSettings}>Reset to defaults</button>
       </div>}
       tabs={approved ? [{ id: 'data', label: 'Data', content: datasetControls }] : [
-        { id: 'layout', label: 'Layout', content: <CompositionLayoutControls {...inspectorControls} /> },
+        { id: 'layout', label: 'Layout', content: <>
+          <CompositionLayoutControls {...inspectorControls} />
+          {editorialArtwork && selected === 'source' && <p className="control-hint">
+            {populationSource.requiresOnArtAttribution ? 'This source requires full credit on the artwork.'
+              : 'Turn on Show separator to display the full source credit on the artwork instead of “Sources in caption”.'}
+          </p>}
+        </> },
         { id: 'style', label: 'Style', content: <CompositionStyleControls {...inspectorControls} /> },
         { id: 'motion', label: 'Motion', content: <>
           {warnings.length > 0 && <ul className="layout-warning motion-warnings" aria-label="Motion timing warnings">

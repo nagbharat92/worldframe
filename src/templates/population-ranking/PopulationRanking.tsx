@@ -10,7 +10,7 @@ import { defaultCompositionCreative, resolveRankingCreative, type CompositionCre
 import { RankingChart } from '../../components/ranking/RankingChart';
 import { formatPeople, formatPopulation, populationScale } from '../../components/ranking/ranking';
 import { prepareRankingMotion } from '../../components/ranking/rankingMotion';
-import type { PopulationDataset } from '../../datasets/population';
+import { populationSource, type PopulationDataset } from '../../datasets/population';
 import { rowStagger, sampleEpisode } from '../../motion/evaluate';
 import { yearAt } from '../../timeline/timeline';
 import { flagUrl } from './flags';
@@ -21,9 +21,8 @@ import '../../brand/specimen.css';
 export const rankingTemplateVersion = 'population-ranking@0.5.0';
 const rankingHeaderHeight = 42;
 
-function previewTypography(type: Typography, creative: CompositionCreative): Typography {
-  const baseline = defaultCompositionCreative;
-  // The legacy format stores all values, so non-default values are the available signal for a local override.
+function previewTypography(type: Typography, creative: CompositionCreative, baseline: CompositionCreative): Typography {
+  // Creative stores all values, so differences from its starting preset signal local overrides.
   const preferLocal = <T,>(local: T, previousDefault: T, brand: T) => local === previousDefault ? brand : local;
   const { editorial, brand, time, source, stack, ranking } = creative;
   const typeface = (role: 'display' | 'supporting') => ({
@@ -80,6 +79,8 @@ export function WorldframeGlobe() {
   );
 }
 
+export type RankingSourceOnArt = 'tag' | 'none' | 'full';
+
 interface PopulationRankingProps {
   dataset: PopulationDataset;
   episodeSeconds: number;
@@ -90,19 +91,22 @@ interface PopulationRankingProps {
   onLayoutWarning?: (message: string | null) => void;
   brandTypography?: Typography;
   brandPalette?: Palette;
+  brandPreviewBaseline?: CompositionCreative;
   editorialSlot?: ReactNode;
   fitSpecimenRows?: boolean;
   specimenCover?: boolean;
+  sourceOnArt?: RankingSourceOnArt;
 }
 
 export function PopulationRanking({
   dataset, episodeSeconds, creative, title, subtitle, attribution, onLayoutWarning,
-  brandTypography, brandPalette, editorialSlot, fitSpecimenRows = false, specimenCover = false,
+  brandTypography, brandPalette, brandPreviewBaseline = defaultCompositionCreative,
+  editorialSlot, fitSpecimenRows = false, specimenCover = false, sourceOnArt = specimenCover ? 'tag' : 'full',
 }: PopulationRankingProps) {
   const { motion, source } = creative;
   const { brand, time } = creative;
   const palette = brandPalette;
-  const type = brandTypography && previewTypography(brandTypography, creative);
+  const type = brandTypography && previewTypography(brandTypography, creative, brandPreviewBaseline);
   const color = (role: keyof Typography, fallback: keyof Palette) => palette?.[type?.[role].color ?? fallback];
   const tokens = palette ? { ...creative.tokens, backgroundColor: palette.background, primaryTextColor: palette.foreground,
     secondaryTextColor: palette.secondaryForeground, accentColor: palette.primaryAccent } : creative.tokens;
@@ -142,6 +146,8 @@ export function PopulationRanking({
   const yearLabel = Math.floor(year);
   const status = Number.isInteger(year) ? 'Midyear estimate'
     : motion.ranking.sampling === 'step' ? 'Observation held' : 'Between estimates';
+  const timeStatus = specimenCover && status === 'Between estimates'
+    ? `Interpolated between ${yearLabel} and ${yearLabel + 1} midyear estimates.` : status;
   const hasEditorial = (creative.editorial.showTitle && title) || (creative.editorial.showSubtitle && subtitle);
   const hasBrand = creative.brand.treatment !== 'text' || creative.brand.name;
   // Keep a useful per-lane budget without changing V0.3's local row-fit policy.
@@ -172,35 +178,47 @@ export function PopulationRanking({
   const editorialSettings = palette ? { ...creative.editorial, color: null } : creative.editorial;
   const sourceSettings = { ...source, separator: false, color: palette ? null : source.color,
     fontSize: type?.attribution.size ?? source.fontSize, fontWeight: type?.attribution.weight ?? source.fontWeight };
+  const requiresFullCredit = dataset.id === populationSource.id && populationSource.requiresOnArtAttribution;
+  const sourceMode = requiresFullCredit ? 'full' : sourceOnArt;
+  const sourceLines = sourceMode === 'full' ? (requiresFullCredit ? populationSource.attribution : attribution)
+    : sourceMode === 'tag' ? ['Sources in caption'] : [];
+  const hasSource = sourceLines.length > 0;
+  // CompositionStack retains its required source slot. An empty one should not reserve a gap.
+  const stack = useMemo(() => hasSource ? creative.stack : {
+    ...creative.stack,
+    components: { ...creative.stack.components, source: { ...creative.stack.components.source, spacingBefore: 0 } },
+  }, [creative.stack, hasSource]);
 
   return (
     <CompositionStack className="ranking-composition" role="group" aria-label="Population ranking"
-      data-arrangement={layout.arrangement} data-phase={sample.phase} stack={creative.stack} tokens={tokens}
+      data-arrangement={layout.arrangement} data-phase={sample.phase} stack={stack} tokens={tokens}
       data-specimen-cover={specimenCover ? '' : undefined}
+      data-source-on-art={sourceMode}
       data-brand-preview={type || palette ? '' : undefined} data-brand-typography={type ? '' : undefined}
       data-brand-palette={palette ? '' : undefined} style={previewStyle}
       brandColors={palette ? { track: palette.dataTrack, divider: palette.divider } : undefined}
       motion={motion} sample={sample}
-      sourceSeparator={source.separator ? { thickness: source.separatorThickness, color: source.separatorColor } : undefined}
+      sourceSeparator={hasSource && sourceMode === 'full' && source.separator
+        ? { thickness: source.separatorThickness, color: source.separatorColor } : undefined}
       minimumRankingHeight={minimumRankingHeight} onLayoutWarning={onLayoutWarning}
       blocks={{
         brand: hasBrand ? <Brand settings={brandSettings} icon={<WorldframeGlobe />} /> : null,
         editorial: editorialSlot ?? (hasEditorial ? <Editorial settings={editorialSettings} title={title} subtitle={subtitle} /> : null),
-        time: specimenCover ? (
-          <div className="composition-time brand-cover-time">
-            <span className="chart-year" data-year={yearLabel}
-              style={{ '--cover-time-size': `${timeSettings.fontSize}px`, fontWeight: timeSettings.fontWeight,
-                color: timeSettings.color ?? undefined } as CSSProperties}>{yearLabel}</span>
-            <div className="brand-cover-context">
-              <span>Population estimates</span>
-              <span>K / M / B people</span>
+        time: specimenCover && !timeSettings.progress && !timeSettings.yearLabels ? (
+          <div className="composition-time">
+            <div className="composition-time-current">
+              <span className="chart-year" data-year={yearLabel}
+                style={{ fontSize: timeSettings.fontSize, fontWeight: timeSettings.fontWeight, color: timeSettings.color ?? undefined }}>
+                {yearLabel}
+              </span>
+              <span className="brand-cover-sr-only">{timeStatus}</span>
             </div>
-            <span className="brand-cover-sr-only">{status === 'Between estimates'
-              ? `Interpolated between ${yearLabel} and ${yearLabel + 1} midyear estimates.` : `${status}.`}</span>
           </div>
-        ) : <Time settings={timeSettings} year={yearLabel} status={status} progress={sample.seconds / sample.total}
+        ) : <Time settings={timeSettings} year={yearLabel} progress={sample.seconds / sample.total} status={timeStatus}
           startYear={dataset.startYear} endYear={dataset.endYear} />,
-        source: <Attribution settings={sourceSettings} lines={attribution} backgroundColor={tokens.backgroundColor} />,
+        source: hasSource
+          ? <Attribution settings={sourceSettings} lines={sourceLines} backgroundColor={tokens.backgroundColor} />
+          : null,
       }}
       renderRanking={({ width, height }) => {
         const rowCount = Math.max(minRows, Math.min(layout.visibleRows, Math.floor((height - headerHeight - 16) / rowBudget)));
