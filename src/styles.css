@@ -267,6 +267,7 @@ input[type="range"]::-moz-range-thumb {
   padding: max(24px, env(safe-area-inset-top)) 24px 18px;
   border-bottom: 1px solid var(--cp-border);
 }
+.inspector-without-playback { grid-template-rows: auto minmax(0, 1fr); }
 .inspector-tabs {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

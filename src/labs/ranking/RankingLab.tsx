@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useRankingBrandPreview } from '../../brand/RankingBrandPreview';
 import type { ComponentId, CompositionCreative } from '../../components/composition/creative';
 import { loadPopulation, populationSource, type PopulationDataset } from '../../datasets/population';
 import { populationEpisode as episode } from '../../episodes/population-history';
@@ -62,6 +63,7 @@ export function RankingLab({
   const [attempt, setAttempt] = useState(0);
   const [data, setData] = useState<DatasetState>({ status: 'loading' });
   const approved = template?.state === 'approved';
+  const brandPreview = useRankingBrandPreview();
   const creative = approved ? template.creative : workingCreative;
   const episodeContent = approved ? episode.content : previewContent;
   const { motion } = creative;
@@ -138,7 +140,8 @@ export function RankingLab({
   }
 
   const composition = dataset
-    ? <PopulationRanking dataset={dataset} episodeSeconds={sample.seconds}
+    ? <PopulationRanking dataset={dataset} episodeSeconds={sample.seconds} brandPalette={brandPreview.palette}
+        brandTypography={brandPreview.typography}
         creative={creative} title={episodeContent.title} subtitle={episodeContent.subtitle}
         attribution={populationSource.attribution} onLayoutWarning={setLayoutWarning} />
     : <div className="preview-message" role={data.status === 'loading' ? 'status' : 'alert'}>
@@ -242,9 +245,10 @@ export function RankingLab({
   const inspectorControls = { creative, setCreative, selected, select };
   return (
     <LabWorkspace title="Ranking Lab" artboards={artboards} playback={playback}
-      inspectorIntro={<TemplateInspector template={template} dirty={dirty} saveFailed={dirty && saveFailed} notice={studioNotice}
+      inspectorIntro={<><TemplateInspector template={template} dirty={dirty} saveFailed={dirty && saveFailed} notice={studioNotice}
         onSave={onSave && (() => setSaveFailed(!onSave(creative)))}
-        onApprove={onApprove && (() => onApprove(creative))} onRevise={onRevise} onExport={onExport} />}
+        onApprove={onApprove && (() => onApprove(creative))} onRevise={onRevise} onExport={onExport} />
+        {brandPreview.controls}</>}
       inspectorNotice={layoutWarning && <p className="layout-warning" role="status">{layoutWarning}</p>}
       inspectorFooter={!template && <div className="inspector-settings-footer">
         {storageWarning && <p className="control-hint" role="status">{storageWarning}</p>}

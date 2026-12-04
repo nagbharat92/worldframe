@@ -14,6 +14,7 @@ interface RowIdentityProps {
   offsetX?: number;
   creative: RankingCreative;
   geometry: RowGeometry;
+  authoredLabels?: { valueColor: string };
 }
 
 interface RankingRowProps extends RowIdentityProps {
@@ -44,10 +45,12 @@ function IdentityLabel({ name, identity, creative, geometry, color, decorative }
   );
 }
 
-export function RankingExitRow({ id, name, identity, y, opacity, offsetX = 0, creative, geometry }: RowIdentityProps) {
+export function RankingExitRow({ id, name, identity, y, opacity, offsetX = 0, creative, geometry,
+  authoredLabels }: RowIdentityProps) {
   if (!creative.visibility.name && !(geometry.showIdentity && identity != null)) return null;
   const { contentX, contentWidth, inlineLabelWidth, labelY, labelHeight } = geometry;
-  const color = contrastingText(creative.style.primaryTextColor, creative.style.backgroundColor);
+  const color = authoredLabels ? creative.style.primaryTextColor
+    : contrastingText(creative.style.primaryTextColor, creative.style.backgroundColor);
   return (
     <g className="chart-exit" data-exit-id={id} aria-hidden="true" pointerEvents="none"
       opacity={opacity} transform={`translate(${offsetX} ${y})`}>
@@ -61,7 +64,7 @@ export function RankingExitRow({ id, name, identity, y, opacity, offsetX = 0, cr
 
 export function RankingRow({
   id, rank, name, valueLabel, accessibleValueLabel, identity, labelsOccluded, hideRank, y, barWidth, barColor,
-  opacity = 1, offsetX = 0, creative, geometry, dataAttributes,
+  opacity = 1, offsetX = 0, creative, geometry, dataAttributes, authoredLabels,
 }: RankingRowProps) {
   const { layout, visibility, style, typography } = creative;
   const {
@@ -73,8 +76,8 @@ export function RankingRow({
   let placement: 'above' | 'inside' | 'after-bar' | 'inline' = layout.arrangement;
   let textX = contentX;
   let textWidth = contentWidth;
-  const primary = contrastingText(style.primaryTextColor, style.backgroundColor);
-  const secondary = contrastingText(style.secondaryTextColor, style.backgroundColor);
+  const primary = authoredLabels ? style.primaryTextColor : contrastingText(style.primaryTextColor, style.backgroundColor);
+  const secondary = authoredLabels ? style.secondaryTextColor : contrastingText(style.secondaryTextColor, style.backgroundColor);
   let textColor = primary;
   if (layout.arrangement === 'inside' && hasLabel) {
     const inset = Math.max(3, radius, gap / 2);
@@ -82,13 +85,13 @@ export function RankingRow({
     if (barWidth >= threshold) {
       textX = barX + inset;
       textWidth = barWidth - 2 * inset;
-      textColor = contrastingText(style.primaryTextColor, barColor);
+      if (!authoredLabels) textColor = contrastingText(style.primaryTextColor, barColor);
     } else {
       // Short bars retain their exact width; place labels beside the fill, not across its edge.
       placement = 'after-bar';
       textX = barX + barWidth + inset;
       textWidth = trackWidth - barWidth - 2 * inset;
-      textColor = contrastingText(style.primaryTextColor, style.backgroundColor, style.trackColor,
+      if (!authoredLabels) textColor = contrastingText(style.primaryTextColor, style.backgroundColor, style.trackColor,
         visibility.track ? style.trackOpacity / 100 : 0);
     }
   }
@@ -125,7 +128,8 @@ export function RankingRow({
         )}
         {visibility.value && (
           <foreignObject className="chart-value-label" x={valueX} y={labelY} width={valueWidth} height={labelHeight}>
-            <div className="chart-label-line" style={{ justifyContent: layout.valueAlignment, color: primary }}>
+            <div className="chart-label-line" style={{ justifyContent: layout.valueAlignment,
+              color: authoredLabels?.valueColor ?? primary }}>
               <span className="chart-label-text chart-value" style={{ fontSize: valueSize,
                 fontWeight: typography.valueWeight }}>{valueLabel}</span>
             </div>

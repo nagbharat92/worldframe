@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { parseCompositionCreative, type CompositionCreative } from '../components/composition/creative';
 import { loadPopulation, type PopulationDataset } from '../datasets/population';
 import { RankingLab } from '../labs/ranking/RankingLab';
@@ -15,6 +15,8 @@ type Approval = { draft: DraftTemplate; creative: CompositionCreative };
 const maxImportSize = 256 * 1024;
 const home = '#/templates';
 const lab = '#/labs/ranking';
+const brandLab = '#/labs/brand';
+const BrandLab = lazy(() => import('../brand/BrandLab').then(module => ({ default: module.BrandLab })));
 const recordRoute = (record: TemplateRecord) => `#/templates/${templateKey(record)}`;
 const currentRoute = () => window.location.hash || home;
 
@@ -73,11 +75,12 @@ export function App() {
   const recordKey = route.startsWith(recordPrefix) ? route.slice(recordPrefix.length) : null;
   const record = recordKey === null ? undefined : store.library.records.find(item => templateKey(item) === recordKey);
   const inLab = route === lab || Boolean(record);
+  const inBrandLab = route === brandLab;
   const needFixture = !inLab || approval !== null;
 
   useEffect(() => {
-    document.title = inLab ? 'Ranking Lab | Worldframe' : 'Template Studio | Worldframe';
-  }, [inLab]);
+    document.title = inBrandLab ? 'Brand Lab | Worldframe' : inLab ? 'Ranking Lab | Worldframe' : 'Template Studio | Worldframe';
+  }, [inLab, inBrandLab]);
 
   useEffect(() => {
     if (!needFixture || dataset) return;
@@ -104,7 +107,7 @@ export function App() {
     const guard = () => {
       const next = currentRoute();
       if (next === routeRef.current) return;
-      if (dirty.current && !window.confirm('Leave without saving this draft? Your unsaved creative changes will be lost.')) {
+      if (dirty.current && !window.confirm('Leave without saving? Your unsaved creative changes will be lost.')) {
         window.history.replaceState(null, '', routeRef.current);
         return;
       }
@@ -215,7 +218,10 @@ export function App() {
   const unavailable = recordKey !== null && !record ? 'This template is not available in this browser.' : null;
   return (
     <>
-      {inLab ? <RankingLab key={record ? templateKey(record) : lab} template={record} studioNotice={notice}
+      {inBrandLab ? <Suspense fallback={<p role="status">Loading Brand Lab…</p>}>
+        <BrandLab dataset={dataset} datasetError={datasetError} retryDataset={retryDataset}
+          onDirtyChange={value => { dirty.current = value; }} />
+      </Suspense> : inLab ? <RankingLab key={record ? templateKey(record) : lab} template={record} studioNotice={notice}
         onDirtyChange={value => { dirty.current = value; }}
         onSave={record?.state === 'draft' ? creative => {
           const saved = change(library => saveDraft(library, record.templateId, creative), 'Draft saved locally.');

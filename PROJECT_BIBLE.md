@@ -14,6 +14,7 @@ The long-term workflow is research → data validation → creative composition 
 | Component | `src/components/ranking/` computes ranked frames and provides a dataset-independent row renderer with a generic optional identity slot. |
 | Composition | `src/components/composition/` assembles reusable brand, editorial, visualization, time and attribution blocks in a vertical stack. The stack is independent of the dataset and editor. |
 | Template | Template Studio manages presentation assets, including a visualization engine, output size and complete creative configuration. The `population-ranking@0.5.0` renderer combines a configuration with separate factual and editorial inputs and an episode timestamp. |
+| Brand assets | Brand Lab compares semantic palettes, typography systems, treatments, and forms. Local drafts and immutable approved asset versions interchange as JSON. Publication styling is separate from application chrome. |
 | Motion | `src/motion/` defines shared phase timing, easing presets, and timestamp evaluation for reusable component choreography. Ranking motion adapts data order and identities without changing quantitative values. |
 | Creative configuration | `src/components/composition/creative.ts` validates JSON-serializable `schemaVersion: 3` composition and motion settings. Version 1 and 2 settings migrate without adding intro or ending time or replacing a saved playback duration. |
 | Episode | A future production episode pins an exact approved template version and dataset revision and provides editorial copy. `src/episodes/population-history.ts` defines the current preview fixture, not a production episode manager. |
@@ -33,6 +34,21 @@ All Worldframe Labs display compositions inside artboards on the shared canvas. 
 5. **V0.4 composition authoring:** assemble storytelling blocks in a vertical stack, edit episode copy separately, and share typography and color tokens with local overrides. Required attribution stays visible. Ranking Lab saves the current creative settings, episode text, and playback preferences locally in the browser; it has no template library, cloud sync, or publishing system.
 6. **V0.5 motion authoring:** a shared three-phase episode clock, parameter-driven choreography and ranking transitions. New compositions start with 2 seconds of introduction, 24 seconds of data, and 2 seconds of ending. Component cues and row stagger are opt-in. Easing presets are provisional creative vocabulary, not a finished production template.
 7. **V0.6 Template Studio:** the default home is a local template library. Drafts are mutable, approved versions are immutable, and portable exports use a separate format version. Ranking authoring is frozen at the V0.5 creative vocabulary. See the [template format and validation rules](docs/template-format.md).
+8. **V0.7 Brand Lab:** compare publication design on the shared canvas. The [Brand Bible](BRAND_BIBLE.md) describes the provisional publication language. Ranking Lab can try brand assets without updating existing templates.
+
+### Provisional roadmap
+
+| Version | Boundary |
+|---|---|
+| V0.7 | Brand Lab |
+| V0.8 | Platform awareness |
+| V0.9 | External visual identity |
+| V0.10 | Choreography and kinetic typography |
+| V0.11 | Creative integration |
+| V0.12 | Standardized datasets and Episode Studio |
+| V0.13 | Audio and recording |
+| V0.14 | Agent-driven production |
+| V1.0 | Publishing and feedback |
 
 ### Deferred and not approved
 

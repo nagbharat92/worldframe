@@ -6,16 +6,19 @@ export interface InspectorTab {
   content: ReactNode;
 }
 
-export function InspectorTabs({ tabs, children, notice, footer }: {
+export function InspectorTabs({ tabs, children, notice, footer, activeId, onSelect }: {
   tabs: readonly InspectorTab[]; children: ReactNode; notice?: ReactNode; footer?: ReactNode;
+  activeId?: string; onSelect?: (id: string) => void;
 }) {
   const instance = useId();
-  const [active, setActive] = useState(0);
+  const [localActive, setActive] = useState(0);
+  const active = activeId ? Math.max(0, tabs.findIndex(tab => tab.id === activeId)) : localActive;
   const scroll = useRef<HTMLDivElement>(null);
 
   function activate(index: number) {
     if (active !== index && scroll.current) scroll.current.scrollTop = 0;
-    setActive(index);
+    if (onSelect) onSelect(tabs[index].id);
+    else setActive(index);
   }
 
   function move(event: KeyboardEvent<HTMLButtonElement>, index: number) {

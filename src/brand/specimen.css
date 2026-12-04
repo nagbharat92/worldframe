@@ -1,0 +1,252 @@
+.brand-specimen {
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 9 / 16;
+}
+
+.brand-specimen-editorial,
+.brand-form-header {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  gap: 8px;
+}
+
+.brand-specimen-editorial { gap: 5px; }
+
+.brand-specimen-warning {
+  position: absolute;
+  inset: 14% 7% auto;
+  margin: 0;
+  padding: 3cqi;
+  border-radius: 2cqi;
+  background: var(--cp-surface);
+  color: var(--cp-text);
+  font-size: 4.2cqi;
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+.brand-specimen-accent {
+  display: flex;
+  gap: 4px;
+}
+
+.brand-specimen-accent span { height: 4px; }
+.brand-specimen-accent span + span { width: 9px; }
+
+.brand-text-treatment,
+.brand-specimen-subtitle,
+.brand-form-header > *,
+.brand-form-signature,
+.brand-form-source {
+  margin: 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow: clip;
+}
+
+.brand-text-treatment { overflow-clip-margin: 6px; }
+
+.brand-text-stage,
+.brand-text-frame {
+  display: block;
+  position: relative;
+}
+
+.brand-text-measure { visibility: hidden; }
+
+.brand-text-art {
+  position: absolute;
+  isolation: isolate;
+  inset: 0;
+}
+
+.brand-text-foreground { position: relative; }
+
+.brand-text-contour {
+  position: absolute;
+  display: block;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.brand-form-specimen {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.brand-form-flow {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 14px;
+  overflow: hidden;
+}
+
+.brand-form-shapes { display: block; width: 100%; min-height: 0; flex: 1 1 278px; }
+.brand-form-source { padding-block-start: 8px; flex: none; }
+
+.ranking-composition[data-brand-palette] .composition-editorial-title {
+  color: var(--brand-display-color, var(--composition-primary));
+}
+
+.ranking-composition[data-brand-palette] .composition-editorial-subtitle {
+  color: var(--brand-supporting-color, var(--composition-secondary));
+}
+
+.ranking-composition[data-brand-palette] .chart-kicker {
+  fill: var(--brand-section-color, var(--composition-secondary));
+}
+
+.ranking-composition[data-brand-palette] .composition-attribution {
+  color: var(--brand-attribution-color, var(--composition-secondary));
+  --composition-source-secondary: var(--brand-attribution-color, var(--composition-secondary));
+}
+
+.ranking-composition[data-brand-typography] .composition-brand {
+  font-family: var(--brand-signature-font);
+  font-variant-numeric: var(--brand-signature-figures);
+  line-height: var(--brand-signature-leading);
+  letter-spacing: var(--brand-signature-tracking);
+  justify-content: var(--brand-signature-alignment);
+  align-self: var(--brand-signature-alignment);
+  text-align: var(--brand-signature-alignment);
+  width: var(--brand-signature-width);
+  white-space: var(--brand-signature-space);
+  overflow-wrap: var(--brand-signature-break);
+  overflow: clip;
+}
+
+.ranking-composition[data-brand-typography] :is(.composition-editorial-title, .composition-editorial-subtitle) {
+  max-width: 100%;
+  overflow: clip;
+}
+
+.ranking-composition[data-brand-typography] .composition-editorial-title {
+  font-family: var(--brand-display-font);
+  font-size: var(--brand-display-size);
+  font-weight: var(--brand-display-weight);
+  line-height: var(--brand-display-leading);
+  letter-spacing: var(--brand-display-tracking);
+  width: var(--brand-display-width);
+  align-self: var(--brand-display-alignment);
+  text-align: var(--brand-display-alignment);
+  white-space: var(--brand-display-space);
+  overflow-wrap: var(--brand-display-break);
+  font-variant-numeric: var(--brand-display-figures);
+}
+
+.ranking-composition[data-brand-typography] .composition-editorial-subtitle {
+  font-family: var(--brand-supporting-font);
+  font-size: var(--brand-supporting-size);
+  font-weight: var(--brand-supporting-weight);
+  line-height: var(--brand-supporting-leading);
+  letter-spacing: var(--brand-supporting-tracking);
+  width: var(--brand-supporting-width);
+  align-self: var(--brand-supporting-alignment);
+  text-align: var(--brand-supporting-alignment);
+  white-space: var(--brand-supporting-space);
+  overflow-wrap: var(--brand-supporting-break);
+  font-variant-numeric: var(--brand-supporting-figures);
+}
+
+.ranking-composition[data-brand-typography] .brand-ranking-kickers {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding-block-start: 5px;
+  color: var(--brand-section-color, var(--composition-secondary));
+}
+
+.ranking-composition[data-brand-typography] .brand-ranking-kickers > :first-child {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-family: var(--brand-section-font);
+  font-size: var(--brand-section-size);
+  font-weight: var(--brand-section-weight);
+  line-height: var(--brand-section-leading);
+  letter-spacing: var(--brand-section-tracking);
+  width: var(--brand-section-width);
+  text-align: var(--brand-section-alignment);
+  white-space: var(--brand-section-space);
+  overflow-wrap: var(--brand-section-break);
+  font-variant-numeric: var(--brand-section-figures);
+}
+
+.ranking-composition[data-brand-typography] .brand-ranking-kickers > :last-child {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--brand-supporting-color, var(--composition-secondary));
+  font: 700 10px/1 var(--brand-supporting-font);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ranking-composition[data-brand-typography] .composition-time {
+  font-family: var(--brand-time-font);
+  font-variant-numeric: var(--brand-time-figures);
+}
+
+.ranking-composition[data-brand-typography] .chart-year {
+  min-width: 0;
+  max-width: 100%;
+  width: var(--brand-time-width);
+  overflow: clip;
+  text-align: var(--brand-time-alignment);
+  line-height: var(--brand-time-leading);
+  letter-spacing: var(--brand-time-tracking);
+  white-space: var(--brand-time-space);
+  overflow-wrap: var(--brand-time-break);
+}
+
+.ranking-composition[data-brand-typography] .composition-attribution {
+  font-family: var(--brand-attribution-font);
+  line-height: var(--brand-attribution-leading);
+  letter-spacing: var(--brand-attribution-tracking);
+  width: var(--brand-attribution-width);
+  align-self: var(--brand-attribution-alignment);
+  text-align: var(--brand-attribution-alignment);
+  white-space: var(--brand-attribution-space);
+  overflow-wrap: var(--brand-attribution-break);
+  font-variant-numeric: var(--brand-attribution-figures);
+  overflow: clip;
+}
+
+.ranking-composition[data-brand-typography] .chart-source-secondary {
+  font-weight: var(--brand-attribution-weight);
+}
+
+.ranking-composition[data-brand-typography] :is(.chart-label, .chart-exit-label) .chart-label-text {
+  font-family: var(--brand-entity-font);
+  font-variant-numeric: var(--brand-entity-figures);
+  line-height: var(--brand-entity-leading);
+  letter-spacing: var(--brand-entity-tracking);
+  max-width: var(--brand-entity-width);
+  text-align: var(--brand-entity-alignment);
+  white-space: var(--brand-entity-space);
+  overflow-wrap: var(--brand-entity-break);
+}
+
+.ranking-composition[data-brand-typography] .chart-value {
+  font-family: var(--brand-value-font);
+  font-variant-numeric: var(--brand-value-figures);
+  line-height: var(--brand-value-leading);
+  letter-spacing: var(--brand-value-tracking);
+  max-width: var(--brand-value-width);
+  text-align: var(--brand-value-alignment);
+  white-space: var(--brand-value-space);
+  overflow-wrap: var(--brand-value-break);
+}
+
+.ranking-composition[data-brand-typography] .chart-rank {
+  font-family: var(--brand-supporting-font);
+  font-variant-numeric: tabular-nums;
+}

@@ -13,6 +13,7 @@ const overflows = (node: Element) => node.scrollHeight > node.clientHeight || no
 interface CompositionStackProps extends Omit<ComponentProps<'svg'>, 'children' | 'ref' | 'viewBox'> {
   stack: CompositionCreative['stack'];
   tokens: CompositionCreative['tokens'];
+  brandColors?: { track: string; divider: string };
   motion: MotionSettings;
   sample: EpisodeSample;
   blocks: Record<Exclude<ComponentId, 'ranking'>, ReactNode>;
@@ -28,7 +29,7 @@ interface Measurement {
 }
 
 export function CompositionStack({
-  stack, tokens, motion, sample, blocks, sourceSeparator, renderRanking, minimumRankingHeight, onLayoutWarning,
+  stack, tokens, motion, sample, blocks, sourceSeparator, renderRanking, minimumRankingHeight, onLayoutWarning, brandColors,
   className, style, ...svgProps
 }: CompositionStackProps) {
   const [measurement, setMeasurement] = useState<Measurement>();
@@ -44,7 +45,10 @@ export function CompositionStack({
     if (!node) return;
     const measure = () => {
       // Unlike bounding rects, these values are unaffected by SVG or canvas scale.
-      const rankingHeight = rankingSlot.current ? parseFloat(getComputedStyle(rankingSlot.current).height) : null;
+      const slot = rankingSlot.current;
+      const rankingHeight = slot ? parseFloat(getComputedStyle(slot).height) : null;
+      // An unlaid-out foreignObject can report "auto". Wait for ResizeObserver rather than drawing NaN geometry.
+      if (rankingHeight !== null && !Number.isFinite(rankingHeight)) return;
       // Check authored overflow locally: the slots clip motion before it can affect the stack's measurements.
       const authoredContent = node.querySelectorAll('.composition-block:not([data-component="ranking"]) > .composition-block-motion');
       const overflowing = overflows(node) || Array.from(authoredContent).some(content => content.scrollWidth > content.clientWidth);
@@ -74,10 +78,11 @@ export function CompositionStack({
   const palette = {
     ...style,
     '--composition-background': background,
-    '--composition-primary': contrastingText(tokens.primaryTextColor, background),
-    '--composition-secondary': contrastingText(tokens.secondaryTextColor, background),
+    '--composition-primary': brandColors ? tokens.primaryTextColor : contrastingText(tokens.primaryTextColor, background),
+    '--composition-secondary': brandColors ? tokens.secondaryTextColor : contrastingText(tokens.secondaryTextColor, background),
     '--composition-accent': tokens.accentColor,
-    '--composition-track': toneTrack(background, tokens.accentColor),
+    '--composition-track': brandColors?.track ?? toneTrack(background, tokens.accentColor),
+    '--composition-rule': brandColors?.divider,
     fontFamily: fontFamilies[tokens.fontFamily],
   } as CSSProperties;
 

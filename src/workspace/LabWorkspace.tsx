@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from './Icons';
 import { InspectorTabs, type InspectorTab } from './InspectorTabs';
 import { useCanvasNavigation } from './useCanvasNavigation';
@@ -9,7 +9,13 @@ interface LabWorkspaceProps {
   title: string;
   artboards: readonly Artboard[];
   renderComposition: (artboard: Artboard) => ReactNode;
-  playback: ReactNode;
+  playback?: ReactNode;
+  selectedArtboardId?: string;
+  onSelectArtboard?: (id: string) => void;
+  viewKey?: string;
+  renderArtboardNote?: (artboard: Artboard) => ReactNode;
+  activeTabId?: string;
+  onTabSelect?: (id: string) => void;
   inspectorIntro?: ReactNode;
   inspectorNotice?: ReactNode;
   inspectorFooter?: ReactNode;
@@ -22,26 +28,34 @@ function artboardDetails(board: Artboard) {
 
 export function LabWorkspace({
   title, artboards, renderComposition, playback, inspectorIntro, inspectorNotice, inspectorFooter, tabs,
+  selectedArtboardId, onSelectArtboard, viewKey, renderArtboardNote, activeTabId, onTabSelect,
 }: LabWorkspaceProps) {
   const inspectorId = useId();
   const gestureHelpId = useId();
   const [inspectorOpen, setInspectorOpen] = useState(() => !window.matchMedia('(max-width: 760px)').matches);
-  const [selectedId, select] = useState<string | null>(artboards[0]?.id ?? null);
+  const [localSelection, setLocalSelection] = useState<string | null>(artboards[0]?.id ?? null);
+  const selectedId = selectedArtboardId ?? localSelection;
+  const select = useCallback((id: string | null) => {
+    if (onSelectArtboard) { if (id) onSelectArtboard(id); }
+    else setLocalSelection(id);
+  }, [onSelectArtboard]);
   const selected = artboards.find(board => board.id === selectedId);
   const canvas = useRef<HTMLElement>(null);
   const toolbar = useRef<HTMLDivElement>(null);
   const home = useRef<Camera>(null);
+  const previousView = useRef(viewKey);
   const [camera, setCamera] = useState<Camera | null>(null);
   const { className, ...navigation } = useCanvasNavigation(canvas, setCamera, select);
 
   useLayoutEffect(() => {
     const node = canvas.current;
     const tools = toolbar.current;
-    if (!node || !tools || home.current || artboards.length === 0) return;
+    if (!node || !tools || (home.current && previousView.current === viewKey) || artboards.length === 0) return;
     const initial = frameArtboards(node, tools, artboards);
+    previousView.current = viewKey;
     home.current = initial;
     setCamera(initial);
-  }, [artboards]);
+  }, [artboards, viewKey]);
 
   function fit(boards: readonly Artboard[]) {
     if (canvas.current && toolbar.current) setCamera(frameArtboards(canvas.current, toolbar.current, boards));
@@ -78,6 +92,7 @@ export function LabWorkspace({
                   transform: `scale(${zoom})` }}>
                   {renderComposition(board)}
                 </div>
+                {renderArtboardNote?.(board)}
               </div>
             ))}
           </div>
@@ -113,9 +128,10 @@ export function LabWorkspace({
           </button>
         </div>
       </div>
-      <aside id={inspectorId} className="inspector" hidden={!inspectorOpen} aria-label="Inspector">
+      <aside id={inspectorId} className={`inspector${playback ? '' : ' inspector-without-playback'}`} hidden={!inspectorOpen} aria-label="Inspector">
         {playback}
-        <InspectorTabs key={tabs.map(tab => tab.id).join('/')} tabs={tabs} notice={inspectorNotice} footer={inspectorFooter}>
+        <InspectorTabs key={tabs.map(tab => tab.id).join('/')} tabs={tabs} notice={inspectorNotice} footer={inspectorFooter}
+          activeId={activeTabId} onSelect={onTabSelect}>
           {inspectorIntro}
           <details className="inspector-artboards">
             <summary><span>Artboards</span><span className="group-meta">{selected?.name ?? `${artboards.length}`}</span></summary>

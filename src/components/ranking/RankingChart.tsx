@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { entityColor, type RankingCreative } from './creative';
 import type { RankingIdentity, RankingMotionFrame, RankingMotionRow } from './rankingMotion';
 import { RankingExitRow, RankingRow, type RowDataAttributes } from './RankingRow';
-import { occludedLabels, rowGeometry } from './rowLayout';
+import { occludedLabels, rowGeometry, type RowLabelLeading } from './rowLayout';
 
 interface RankingChartProps {
   frame: RankingMotionFrame;
@@ -16,13 +16,15 @@ interface RankingChartProps {
   renderIdentity?: (row: RankingIdentity) => ReactNode;
   rowDataAttributes?: (row: RankingMotionRow) => RowDataAttributes;
   rowPresentation?: (id: string) => { opacity: number; offsetX?: number };
+  authoredLabels?: { valueColor: string };
+  labelLeading?: RowLabelLeading;
 }
 
 export function RankingChart({
   frame, creative, scaleMax, bounds, label, emptyLabel, formatValue, formatAccessibleValue, renderIdentity,
-  rowDataAttributes, rowPresentation,
+  rowDataAttributes, rowPresentation, authoredLabels, labelLeading,
 }: RankingChartProps) {
-  const geometry = rowGeometry(creative, bounds.x, bounds.width, bounds.height);
+  const geometry = rowGeometry(creative, bounds.x, bounds.width, bounds.height, labelLeading);
   const rows = frame.rows.map(row => {
     const additional = rowPresentation?.(row.id);
     return {
@@ -40,7 +42,7 @@ export function RankingChart({
         <RankingExitRow key={`exit:${exit.id}`} id={exit.id} name={exit.name}
           y={bounds.y + exit.lane * geometry.pitch} opacity={exit.opacity} offsetX={exit.offsetX}
           identity={geometry.showIdentity ? renderIdentity?.(exit) : undefined}
-          creative={creative} geometry={geometry} />
+          creative={creative} geometry={geometry} authoredLabels={authoredLabels} />
       ))}
       {rows.map(({ row, opacity, offsetX }) => (
         <RankingRow key={row.id} id={row.id} rank={row.rank} name={row.name} valueLabel={formatValue(row.value)}
@@ -49,7 +51,8 @@ export function RankingChart({
           barColor={creative.style.barColorMode === 'entity' ? entityColor(row.id) : creative.style.barColor}
           identity={geometry.showIdentity ? renderIdentity?.(row) : undefined}
           labelsOccluded={hidden.has(row.id)} hideRank={frame.hideRanks} opacity={opacity} offsetX={offsetX}
-          dataAttributes={rowDataAttributes?.(row)} creative={creative} geometry={geometry} />
+          dataAttributes={rowDataAttributes?.(row)} creative={creative} geometry={geometry}
+          authoredLabels={authoredLabels} />
       ))}
       {!frame.rows.length && <text className="chart-empty" x={bounds.x} y={bounds.y + 12}>{emptyLabel}</text>}
     </g>

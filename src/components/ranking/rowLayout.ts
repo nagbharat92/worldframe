@@ -2,18 +2,25 @@ import type { RankingCreative } from './creative';
 
 export type RowGeometry = ReturnType<typeof rowGeometry>;
 
-export function rowGeometry(creative: RankingCreative, x: number, width: number, availableHeight: number) {
+export interface RowLabelLeading {
+  name: number;
+  value: number;
+}
+
+export function rowGeometry(creative: RankingCreative, x: number, width: number, availableHeight: number,
+  leading?: RowLabelLeading) {
   const { layout, visibility, identity, typography } = creative;
   const showIdentity = visibility.identity && identity.mode !== 'none';
   const hasLabel = visibility.name || showIdentity;
   const naturalLabelHeight = Math.max(
     visibility.rank ? typography.rankSize + 1 : 0,
-    visibility.name ? typography.nameSize + 1 : 0,
-    visibility.value ? typography.valueSize + 1 : 0,
+    visibility.name ? Math.max(1, leading?.name ?? 1) * typography.nameSize + 1 : 0,
+    visibility.value ? Math.max(1, leading?.value ?? 1) * typography.valueSize + 1 : 0,
     showIdentity ? identity.size : 0,
   );
   const verticalGap = layout.internalSpacing * 2 / 3;
-  const insideLabelHeight = Math.max(visibility.name ? typography.nameSize + 1 : 0, showIdentity ? identity.size : 0);
+  const insideLabelHeight = Math.max(visibility.name ? Math.max(1, leading?.name ?? 1) * typography.nameSize + 1 : 0,
+    showIdentity ? identity.size : 0);
   const naturalBarHeight = layout.arrangement === 'inside' && hasLabel
     ? Math.max(layout.barHeight, insideLabelHeight + 4)
     : layout.barHeight;

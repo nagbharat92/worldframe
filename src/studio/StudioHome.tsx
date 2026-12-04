@@ -70,6 +70,7 @@ function StudioNav({ destination }: { destination: Destination }) {
         <div className="studio-nav-labs">
           <div className="studio-nav-label">Creative Labs</div>
           <a href="#/labs/ranking">Ranking</a>
+          <a href="#/labs/brand">Brand Lab</a>
         </div>
       </nav>
     </aside>

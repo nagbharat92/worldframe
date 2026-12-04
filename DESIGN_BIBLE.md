@@ -1,5 +1,7 @@
 # Design Bible
 
+This guide covers the application UI. Publication design has its own [Brand Bible](BRAND_BIBLE.md); its pastel palettes and typography do not theme the graphite interface.
+
 ## Creative authority
 
 The creative director designs and approves hierarchy, composition, motion behavior and editorial templates. Production agents may select approved assets, supply verified data and configure allowed parameters. An agent must not change an approved template or imply that a provisional treatment is finalized. Record approvals and version material template changes.
@@ -13,6 +15,7 @@ The creative director designs and approves hierarchy, composition, motion behavi
 - Double-clicking a slider knob or pressing Enter on a focused slider resets only that slider to its default. Track clicks still adjust the value normally.
 - The canvas is navigable, not editable. Use it to pan, zoom and select artboards. Initial placement is automatic. Keep movement direct, with no added inertia or animated reframing. Panel resizing preserves camera scale and the point at the center of the canvas.
 - Output dimensions and rendering are independent of the viewport. Future layouts can share one timeline for comparison, without putting creative controls or playback state inside the artboards.
+- Brand Lab reuses this workspace for static specimens. Color, Typography, Form, and Collection change the comparison, not the underlying dataset. Each mode has an inspector rather than a separate editor or a full-width header.
 
 ## Composition authoring
 

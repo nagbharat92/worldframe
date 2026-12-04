@@ -1,6 +1,6 @@
 {
   "name": "worldframe",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "engines": { "node": "^22.14.0 || ^24.0.0" },
@@ -11,6 +11,7 @@
     "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/*.test.mjs",
     "test:browser": "node tests/browser.mjs",
     "test:studio": "node tests/studio-browser.mjs",
+    "test:brand": "node tests/brand-browser.mjs",
     "data:build": "python3 scripts/transform-population.py",
     "data:check": "python3 scripts/transform-population.py --check"
   },

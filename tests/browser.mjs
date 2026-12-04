@@ -150,7 +150,7 @@ try {
   const fitSelected = tools(desktop).getByRole('button', { name: 'Fit selected artboard' });
   const fitAll = tools(desktop).getByRole('button', { name: 'Fit all artboards' });
   const reset = tools(desktop).getByRole('button', { name: 'Reset viewport' });
-  await inspector.locator('.inspector-artboards summary').click();
+  await inspector.locator('.inspector-artboards summary').filter({ hasText: 'Artboards' }).click();
   const option = inspector.getByRole('button', { name: /Portrait.*1080/ });
   const initialStage = await canvas(desktop).boundingBox();
   assert.equal(await option.getAttribute('aria-pressed'), 'true');

@@ -1,0 +1,141 @@
+.brand-inspector-card {
+  min-inline-size: 0;
+  border: 1px solid var(--cp-border);
+  border-radius: 9px;
+  background: var(--cp-surface);
+  color: var(--cp-text);
+}
+
+.brand-inspector-card + .brand-inspector-card {
+  margin-block-start: 10px;
+}
+
+.brand-inspector-card > summary {
+  min-height: 38px;
+}
+
+.brand-inspector-card[open] > summary {
+  border-radius: 8px 8px 0 0;
+  background: var(--cp-surface-soft);
+}
+
+.brand-inspector-card[open] > summary:hover {
+  background: var(--cp-border);
+}
+
+.brand-inspector-card > .brand-inspector-fields,
+.brand-inspector-fields {
+  display: grid;
+  min-inline-size: 0;
+  gap: 10px;
+}
+
+.brand-inspector-card > .brand-inspector-fields {
+  padding: 10px;
+}
+
+.brand-inspector-select {
+  display: grid;
+  gap: 5px;
+  min-inline-size: 0;
+  font-size: 13px;
+}
+
+.brand-inspector-select select {
+  width: 100%;
+  min-inline-size: 0;
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 1px solid var(--cp-border);
+  border-radius: 7px;
+  background: var(--cp-surface-soft);
+  color: inherit;
+  font: inherit;
+}
+
+.brand-inspector-card .property-segments {
+  flex-wrap: wrap;
+}
+
+.brand-inspector-card .property-segments label {
+  flex-basis: max-content;
+}
+
+.brand-inspector-card .number-entry input {
+  width: 64px;
+}
+
+.brand-inspector-card :is(select, input):disabled {
+  cursor: default;
+}
+
+.brand-inspector-card .property-segments input:disabled + span {
+  cursor: default;
+}
+
+.brand-inspector-color {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.brand-inspector-color code {
+  color: var(--cp-text-soft);
+  font-size: 12px;
+}
+
+.brand-inspector-note {
+  margin: 0;
+  color: var(--cp-text-soft);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.brand-inspector-contrast {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.brand-inspector-contrast li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 3px 8px;
+  padding: 7px 8px;
+  border-inline-start: 2px solid transparent;
+  border-radius: 6px;
+  background: var(--cp-surface-soft);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.brand-inspector-contrast [data-warning="true"] {
+  border-inline-start-color: var(--cp-text-soft);
+}
+
+.brand-inspector-ratio {
+  font-variant-numeric: tabular-nums;
+}
+
+.brand-inspector-ratio span,
+.brand-inspector-result {
+  color: var(--cp-text-soft);
+}
+
+.brand-inspector-result {
+  flex-basis: 100%;
+}
+
+.brand-inspector-contrast [data-warning="true"] .brand-inspector-result {
+  color: var(--cp-text);
+  font-weight: 650;
+}
