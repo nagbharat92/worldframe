@@ -27,12 +27,24 @@ try {
   assert.equal(await boards().count(), 12);
   const allRanks = await boards().evaluateAll(nodes => nodes.map(board =>
     [...board.querySelectorAll('[data-country]')].map(row => row.getAttribute('aria-label'))));
-  assert.ok(allRanks[0].length > 0);
+  assert.equal(allRanks[0].length, 5);
   assert.ok(allRanks.every(frame => JSON.stringify(frame) === JSON.stringify(allRanks[0])));
+  assert.equal(await firstFrame().locator('.chart-rank, .chart-kicker, .chart-note, .chart-rule').count(), 0);
+  assert.equal(await firstFrame().locator('.chart-source').count(), 2);
+  const { widths, height } = await rows().evaluateAll(nodes => ({
+    widths: nodes.map(node => {
+      const bar = Number(node.querySelector('.chart-bar').getAttribute('width'));
+      const people = Number(node.getAttribute('aria-label').match(/:\s+([\d,]+) people$/)[1].replaceAll(',', ''));
+      return bar / people;
+    }),
+    height: Number(nodes[0].querySelector('.chart-bar').getAttribute('height')),
+  }));
+  assert.ok(height >= 14);
+  assert.ok(widths.every(width => Math.abs(width / widths[0] - 1) < 1e-8), 'The bold bars share one linear scale');
   const colors = await boards().locator('.ranking-composition').evaluateAll(nodes =>
     nodes.map(node => getComputedStyle(node).backgroundColor));
   assert.equal(new Set(colors).size, 12);
-  assert.equal(colors[0], 'rgb(241, 242, 229)');
+  assert.equal(colors[0], 'rgb(217, 231, 195)');
   const before = await rankValues();
   await button('Zoom in').click();
   await page.getByRole('main').press('ArrowDown');
@@ -41,6 +53,7 @@ try {
   assert.deepEqual(await rankValues(), before);
 
   const color = panel('Color');
+  await color.getByText('Specimen options', { exact: true }).click();
   await color.getByRole('checkbox', { name: 'Compare labels inside bars' }).check();
   assert.ok(await firstFrame().locator('[data-label-placement=inside]').count() > 0);
   await color.getByText('Country names inside bars / fill', { exact: true }).waitFor({ state: 'attached' });
@@ -57,8 +70,11 @@ try {
   });
   assert.deepEqual(fonts, [true, true]);
   const sticker = boards().first().locator('[data-treatment="sticker"]');
-  await sticker.locator('.brand-text-contour path').waitFor();
-  assert.ok((await sticker.locator('.brand-text-contour path').getAttribute('d')).includes('Q'));
+  const stickerStroke = sticker.locator('.brand-sticker-surface');
+  await stickerStroke.waitFor({ state: 'attached' });
+  assert.ok(Number(await stickerStroke.getAttribute('stroke-width')) > 0);
+  assert.equal(await stickerStroke.getAttribute('href'), `#${await sticker.locator('.brand-sticker-foreground').getAttribute('id')}`);
+  await color.getByText('Preview options', { exact: true }).click();
   await color.getByRole('checkbox', { name: 'Show swatches' }).check();
   assert.equal(await page.locator('.brand-board-swatches').count(), 12);
   await color.getByRole('checkbox', { name: 'Mobile preview' }).check();
@@ -69,7 +85,10 @@ try {
   await background.fill('#f1e7de');
   assert.equal(await firstFrame().evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(241, 231, 222)');
   const paletteAsset = color.getByRole('region', { name: 'palette asset' });
-  await paletteAsset.getByRole('textbox', { name: 'Asset name' }).fill('Brand test');
+  const actions = paletteAsset.getByLabel('palette actions');
+  await actions.click();
+  page.once('dialog', dialog => dialog.accept('Brand test'));
+  await paletteAsset.getByRole('button', { name: 'Rename', exact: true }).click();
   await paletteAsset.getByRole('button', { name: 'Save draft', exact: true }).click();
   const savedPalette = (await stored()).find(asset => asset.id === 'matcha');
   assert.equal(savedPalette.name, 'Brand test');
@@ -84,7 +103,8 @@ try {
   const json = await readFile(await exported.path());
   assert.deepEqual(JSON.parse(json), approved);
   await paletteAsset.getByRole('button', { name: 'Create draft revision' }).click();
-  await paletteAsset.getByRole('textbox', { name: 'Asset name' }).fill('Brand test revision');
+  page.once('dialog', dialog => dialog.accept('Brand test revision'));
+  await paletteAsset.getByRole('button', { name: 'Rename', exact: true }).click();
   await paletteAsset.getByRole('button', { name: 'Save draft', exact: true }).click();
   assert.deepEqual((await stored()).find(asset => asset.versionId === approved.versionId), approved);
   const upload = page.getByLabel('Brand asset JSON file');
@@ -97,12 +117,18 @@ try {
 
   await tab('Typography');
   assert.equal(await boards().count(), 3);
-  assert.ok(await panel('Typography').getByRole('combobox', { name: 'Typography system' }).isVisible());
-  await tab('Form');
-  assert.equal(await boards().count(), 1);
-  assert.ok(await boards().first().locator('svg').count() > 0);
+  const typePanel = panel('Typography');
+  assert.ok(await typePanel.getByRole('group', { name: 'Typography systems' }).isVisible());
+  assert.equal(await typePanel.getByText('Advanced typography', { exact: true })
+    .evaluate(node => node.parentElement.open), false);
+  assert.deepEqual(await boards().locator('text.brand-sticker-foreground').evaluateAll(nodes =>
+    [...new Set(nodes.map(node => getComputedStyle(node).fontFamily.split(',')[0].replaceAll('"', '')))].sort()),
+  ['Fraunces', 'Manrope']);
+  assert.equal(await page.getByRole('tab', { name: 'Form', exact: true }).count(), 0);
   await tab('Collection');
-  assert.equal(await boards().count(), 6);
+  assert.equal(await boards().count(), 9);
+  assert.equal(await page.locator('.artboard-label').filter({ hasText: '4:5' }).count(), 9);
+  assert.equal(await page.locator('.ranking-composition').count(), 0);
   const a = await boards().first().getAttribute('data-artboard-id');
   await button('Move later').click();
   assert.notEqual(await boards().first().getAttribute('data-artboard-id'), a);
@@ -120,7 +146,7 @@ try {
   const initial = await chart.evaluate(node => getComputedStyle(node).backgroundColor);
   await page.getByText('Brand preview', { exact: true }).click();
   await page.getByLabel('Preview palette', { exact: true }).selectOption('butter');
-  assert.equal(await chart.evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(250, 245, 220)');
+  assert.equal(await chart.evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(249, 236, 155)');
   await page.getByLabel('Preview typography', { exact: true }).selectOption({ index: 1 });
   await page.getByLabel('Preview palette', { exact: true }).selectOption('');
   assert.equal(await chart.evaluate(node => getComputedStyle(node).backgroundColor), initial);

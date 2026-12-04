@@ -15,7 +15,8 @@ The creative director designs and approves hierarchy, composition, motion behavi
 - Double-clicking a slider knob or pressing Enter on a focused slider resets only that slider to its default. Track clicks still adjust the value normally.
 - The canvas is navigable, not editable. Use it to pan, zoom and select artboards. Initial placement is automatic. Keep movement direct, with no added inertia or animated reframing. Panel resizing preserves camera scale and the point at the center of the canvas.
 - Output dimensions and rendering are independent of the viewport. Future layouts can share one timeline for comparison, without putting creative controls or playback state inside the artboards.
-- Brand Lab reuses this workspace for static specimens. Color, Typography, Form, and Collection change the comparison, not the underlying dataset. Each mode has an inspector rather than a separate editor or a full-width header.
+- Brand Lab reuses this workspace for static specimens. Color, Typography, and Collection change the comparison, not the underlying dataset. Each mode has an inspector rather than a separate editor or a full-width header.
+- Use progressive disclosure across Labs: put frequently used creative choices and the main save action first, prefer visual selectors where useful, and keep additional settings and diagnostics collapsed. Secondary asset actions belong in a compact overflow menu; draft status and explicit approval remain clear.
 
 ## Composition authoring
 

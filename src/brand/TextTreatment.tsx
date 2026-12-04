@@ -1,7 +1,14 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Palette, Treatment, Typography } from './assets';
+import './sticker.css';
 
 type TypeRole = keyof Typography;
+type TextTreatmentProps = {
+  text: string;
+  type: Typography['display'];
+  palette: Palette;
+  treatment: Treatment;
+};
 
 function typographyProperties(type: Typography[TypeRole]) {
   return {
@@ -109,12 +116,131 @@ function measureLines(frame: HTMLElement, text: HTMLElement) {
   return lines;
 }
 
-export function TextTreatment({ text, type, palette, treatment }: {
-  text: string;
-  type: Typography['display'];
-  palette: Palette;
-  treatment: Treatment;
-}) {
+function stickerLines(text: string, width: number, fits: (line: string, width: number) => boolean, wrap: boolean) {
+  if (!wrap) return [text.replace(/[ \t\r\n]+/g, ' ').trim()];
+  return text.split(/\r\n?|\n/).flatMap(paragraph => {
+    const words = paragraph.match(/[^ \t]+/g) ?? [];
+    const lines: string[] = [];
+    let line = '';
+    for (const word of words) {
+      const candidate = line ? `${line} ${word}` : word;
+      if (fits(candidate, width)) {
+        line = candidate;
+        continue;
+      }
+      if (line) lines.push(line);
+      if (fits(word, width)) {
+        line = word;
+        continue;
+      }
+      // Only a word too wide to fit on its own may break, and only between graphemes.
+      line = '';
+      for (const { segment } of new Intl.Segmenter().segment(word)) {
+        if (line && !fits(line + segment, width)) {
+          lines.push(line);
+          line = '';
+        }
+        line += segment;
+      }
+    }
+
+    if (line.length <= 3 && lines.length) {
+      const previous = lines[lines.length - 1];
+      const split = previous.lastIndexOf(' ');
+      if (split > 0) {
+        const paired = `${previous.slice(split + 1)} ${line}`;
+        if (fits(paired, width)) {
+          lines[lines.length - 1] = previous.slice(0, split);
+          line = paired;
+        }
+      }
+    }
+    return [...lines, line];
+  });
+}
+
+function Sticker({ text, type, palette, treatment }: TextTreatmentProps) {
+  const glyphId = useId();
+  const frame = useRef<HTMLSpanElement>(null);
+  const probe = useRef<SVGTextElement>(null);
+  const [lines, setLines] = useState<string[] | null>(null);
+  const padding = Math.max(0, treatment.padding);
+  const outline = Math.max(0, treatment.outline);
+  const rotation = treatment.rotation;
+  const lift = Math.abs(Math.sin(rotation * Math.PI / 180));
+  const reserve = padding + outline / 2 + Math.max(3, type.size * 0.12);
+  const foreground = palette[treatment.foreground];
+  const surface = palette[treatment.surface];
+  const anchor = type.alignment === 'center' ? 'middle' : type.alignment;
+  const x = anchor === 'middle' ? '50%' : anchor === 'end' ? '100%' : '0';
+
+  useLayoutEffect(() => {
+    const node = frame.current;
+    const sample = probe.current;
+    if (!node || !sample) return;
+    let active = true;
+    const measure = () => {
+      if (!active) return;
+      // Both width and glyph advances are in local design pixels, unaffected by artboard zoom.
+      const width = parseFloat(getComputedStyle(node).width);
+      if (!(width > 0)) return;
+      const next = stickerLines(text, width, (line, limit) => {
+        sample.textContent = line;
+        return sample.getComputedTextLength() <= limit;
+      }, type.wrap);
+      sample.textContent = '';
+      setLines(previous => previous?.length === next.length && previous.every((line, i) => line === next[i])
+        ? previous : next);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    const fonts = document.fonts;
+    fonts.ready.then(measure);
+    fonts.addEventListener('loadingdone', measure);
+    return () => {
+      active = false;
+      observer.disconnect();
+      fonts.removeEventListener('loadingdone', measure);
+    };
+  }, [text, type, padding, outline, rotation]);
+
+  // Both underlays reuse the exact foreground glyphs, including shaping and line positions.
+  return (
+    <h2 className="brand-text-treatment" data-treatment="sticker"
+      style={{ ...brandTypeStyle(type, palette), color: foreground }}>
+      <span className="brand-sticker-stage" style={{
+        paddingInline: `min(${reserve + lift * type.size * 0.8}px, 30%)`,
+        paddingBlock: `calc(${reserve}px + ${lift * 50}%)`,
+      }}>
+        <span className="brand-sticker-frame" ref={frame}>
+          <span className={lines ? 'brand-sticker-source brand-sticker-source-ready' : 'brand-sticker-source'}>{text}</span>
+          <svg className="brand-sticker-svg brand-sticker-art" aria-hidden="true" focusable="false"
+            style={{ height: `${(lines?.length ?? 0) * type.lineHeight}em`, transform: `rotate(${rotation}deg)` }}>
+            <text className="brand-sticker-measure" ref={probe} visibility="hidden" />
+            {outline > 0 && <use className="brand-sticker-outline" href={`#${glyphId}`}
+              fill={foreground} stroke={foreground} strokeWidth={2 * padding + outline} strokeLinejoin="round" />}
+            <use className="brand-sticker-surface" href={`#${glyphId}`}
+              fill={surface} stroke={surface} strokeWidth={2 * padding} strokeLinejoin="round" />
+            <g fill={foreground}>
+              <text className="brand-sticker-foreground" id={glyphId} textAnchor={anchor} dominantBaseline="central">
+                {lines?.map((line, i) => (
+                  <tspan key={i} x={x} y={`${(i + 0.5) * type.lineHeight}em`}>{line}</tspan>
+                ))}
+              </text>
+            </g>
+          </svg>
+        </span>
+      </span>
+    </h2>
+  );
+}
+
+export function TextTreatment(props: TextTreatmentProps) {
+  return props.treatment.kind === 'sticker' ? <Sticker {...props} /> : <LineTreatment {...props} />;
+}
+
+function LineTreatment({ text, type, palette, treatment }: TextTreatmentProps) {
   const frame = useRef<HTMLSpanElement>(null);
   const measurementText = useRef<HTMLSpanElement>(null);
   const [path, setPath] = useState('');

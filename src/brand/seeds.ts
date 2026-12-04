@@ -6,17 +6,17 @@ function seedDraft<K extends AssetKind>(kind: K, id: string, name: string, value
 
 // Fixed exploratory swatches: background, foreground, primary, secondary, track.
 const paletteRows = [
-  ['matcha', 'Matcha', '#F1F2E5', '#174F3B', '#82AD75', '#ACC6B5', '#D8E4CB'],
-  ['butter', 'Butter', '#FAF5DC', '#38391F', '#F3E66B', '#D9BC66', '#E8D8A3'],
-  ['blue-hour', 'Blue Hour', '#E0EFF8', '#193D5C', '#83C5E8', '#A6B5DD', '#B4D5E8'],
-  ['peach', 'Peach', '#FBE8DF', '#713D32', '#E89B83', '#D8A9A0', '#F1C5B3'],
-  ['lilac', 'Lilac', '#F0EAF8', '#493660', '#AE9AD9', '#BEB5DC', '#D9CBEA'],
-  ['rose', 'Rose', '#F9E7EB', '#692F48', '#DB91AB', '#D5A5B8', '#EEC3D0'],
-  ['lagoon', 'Lagoon', '#DFF0EC', '#174F51', '#6AB7AF', '#90C9D0', '#B3DCD5'],
-  ['terracotta', 'Terracotta', '#F2E5D6', '#663E2C', '#CB8B6D', '#C3A38B', '#E4C4AC'],
-  ['pistachio', 'Pistachio', '#EAF0D4', '#384B28', '#A4C373', '#BCC99C', '#CFDFAB'],
-  ['periwinkle', 'Periwinkle', '#D6E4FA', '#283B63', '#8F9FE1', '#C5B4F3', '#BFCFED'],
-  ['lemon', 'Lemon', '#F9F28C', '#34351E', '#D8E89B', '#FCF6EB', '#E5D96E'],
+  ['matcha', 'Matcha', '#D9E7C3', '#164435', '#59885D', '#B5CE9B', '#BCD2A4'],
+  ['butter', 'Butter', '#F9EC9B', '#3A3118', '#B38A2A', '#E7CA68', '#F2DB81'],
+  ['blue-hour', 'Blue Hour', '#BBD9ED', '#193651', '#4E89AE', '#92B8D7', '#A6CCE6'],
+  ['peach', 'Peach', '#F7C0AC', '#542C26', '#AC5F4E', '#DF9482', '#EDAD98'],
+  ['lilac', 'Lilac', '#C5B0F5', '#34224F', '#7559B1', '#A586D6', '#B6A1E5'],
+  ['rose', 'Rose', '#F5C7D9', '#54253C', '#B05B80', '#DB96B0', '#EAB5CD'],
+  ['lagoon', 'Lagoon', '#ADDDD3', '#174345', '#478F87', '#79B7AB', '#9BCFC4'],
+  ['terracotta', 'Terracotta', '#E9B896', '#503122', '#AB6247', '#CA9371', '#DDA988'],
+  ['pistachio', 'Pistachio', '#BDE9A5', '#2C4223', '#728F44', '#A3C576', '#AED58F'],
+  ['periwinkle', 'Periwinkle', '#D6E4FA', '#24365D', '#7081C2', '#ACAFDE', '#C5D4F1'],
+  ['lemon', 'Lemon', '#F9F28C', '#34351E', '#929D46', '#D8E89B', '#E5D96E'],
   ['ink-and-candy', 'Ink & Candy', '#272824', '#FAF6EB', '#F582C1', '#B9E7A4', '#454740'],
 ] as const;
 
@@ -39,8 +39,8 @@ export const paletteSeeds: BrandAsset<'palette'>[] = paletteRows.map(
       dataFill: primaryAccent,
       dataTrack,
       highlight: secondaryAccent,
-      stickerSurface: primaryAccent,
-      stickerForeground: id === 'ink-and-candy' ? background : blend(foreground, '#000000', 0.4),
+      stickerSurface: '#FCF6EB',
+      stickerForeground: id === 'ink-and-candy' ? background : foreground,
       subtleSurface: blend(background, dataTrack, 0.45),
       divider: blend(background, foreground, 0.28),
     }),
@@ -55,12 +55,12 @@ function style(overrides: Partial<TypeStyle>): TypeStyle {
 
 function editorialAssets(overrides: Partial<Typography> = {}): Typography {
   return {
-    display: style({ font: 'fraunces', weight: 800, size: 58, lineHeight: 0.92, letterSpacing: -2.4 }),
-    section: style({ font: 'fraunces', weight: 700, size: 27, lineHeight: 1.05, letterSpacing: -0.5 }),
+    display: style({ font: 'fraunces', weight: 560, size: 55, lineHeight: 1.06, letterSpacing: -1 }),
+    section: style({ weight: 650, size: 19, lineHeight: 1.2 }),
     supporting: style({ weight: 500, size: 16, lineHeight: 1.4, width: 290, color: 'secondaryForeground' }),
     entity: style({ weight: 700, size: 13, width: 130, wrap: false }),
     value: style({ weight: 800, size: 14, alignment: 'end', width: 98, wrap: false, tabular: true }),
-    time: style({ weight: 800, size: 22, letterSpacing: -0.4, width: 112, wrap: false, tabular: true }),
+    time: style({ weight: 650, size: 54, letterSpacing: -0.8, width: 232, wrap: false, tabular: true }),
     attribution: style({ weight: 600, size: 11, lineHeight: 1.3, color: 'secondaryForeground' }),
     signature: style({ weight: 800, size: 12, letterSpacing: 0.7, width: 240, wrap: false }),
     ...overrides,
@@ -70,13 +70,13 @@ function editorialAssets(overrides: Partial<Typography> = {}): Typography {
 export const typeSeeds: BrandAsset<'typography'>[] = [
   seedDraft('typography', 'editorial-serif', 'Editorial Serif', editorialAssets()),
   seedDraft('typography', 'contemporary-sans', 'Contemporary Sans', editorialAssets({
-    display: style({ weight: 800, size: 55, lineHeight: 0.96, letterSpacing: -3.2 }),
-    section: style({ weight: 800, size: 26, lineHeight: 1.08, letterSpacing: -0.9 }),
+    display: style({ weight: 720, size: 54, lineHeight: 1.08, letterSpacing: -1.35 }),
+    section: style({ weight: 750, size: 19, lineHeight: 1.2 }),
     supporting: style({ weight: 400, size: 16, lineHeight: 1.45, width: 290, color: 'secondaryForeground' }),
   })),
   seedDraft('typography', 'mixed-editorial', 'Mixed Editorial', editorialAssets({
-    display: style({ font: 'fraunces', weight: 550, size: 60, lineHeight: 0.94, letterSpacing: -2 }),
-    section: style({ weight: 800, size: 24, lineHeight: 1.08, letterSpacing: -0.5 }),
+    display: style({ font: 'fraunces', weight: 440, size: 57, lineHeight: 1.06, letterSpacing: -0.6 }),
+    section: style({ weight: 700, size: 19, lineHeight: 1.2 }),
     supporting: style({ font: 'fraunces', weight: 450, size: 17, lineHeight: 1.35, width: 290, color: 'secondaryForeground' }),
     signature: style({ font: 'fraunces', weight: 700, size: 13, letterSpacing: 0.4, width: 240, wrap: false }),
   })),
@@ -84,7 +84,7 @@ export const typeSeeds: BrandAsset<'typography'>[] = [
 
 export const treatmentSeeds: BrandAsset<'treatment'>[] = [
   seedDraft('treatment', 'provisional-sticker', 'Provisional Die-cut Sticker', {
-    kind: 'sticker', surface: 'stickerSurface', foreground: 'stickerForeground', padding: 5, outline: 0, rotation: 0,
+    kind: 'sticker', surface: 'stickerSurface', foreground: 'stickerForeground', padding: 8, outline: 0, rotation: 0,
   }),
 ];
 

@@ -68,7 +68,7 @@ function previewTypography(type: Typography, creative: CompositionCreative): Typ
   };
 }
 
-function WorldframeGlobe() {
+export function WorldframeGlobe() {
   return (
     <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
       <circle cx="8" cy="8" r="7.5" fill="var(--composition-background)" stroke="currentColor" />
@@ -92,11 +92,12 @@ interface PopulationRankingProps {
   brandPalette?: Palette;
   editorialSlot?: ReactNode;
   fitSpecimenRows?: boolean;
+  specimenCover?: boolean;
 }
 
 export function PopulationRanking({
   dataset, episodeSeconds, creative, title, subtitle, attribution, onLayoutWarning,
-  brandTypography, brandPalette, editorialSlot, fitSpecimenRows = false,
+  brandTypography, brandPalette, editorialSlot, fitSpecimenRows = false, specimenCover = false,
 }: PopulationRankingProps) {
   const { motion, source } = creative;
   const { brand, time } = creative;
@@ -146,12 +147,14 @@ export function PopulationRanking({
   // Keep a useful per-lane budget without changing V0.3's local row-fit policy.
   const sectionWidth = type ? Math.min(type.section.width, 360 - 2 * creative.stack.horizontalPadding - 48) : 0;
   const sectionLines = type?.section.wrap && sectionWidth < type.section.size * 9 ? 2 : 1;
-  const headerHeight = type ? Math.max(rankingHeaderHeight,
+  const headerHeight = specimenCover ? 0 : type ? Math.max(rankingHeaderHeight,
     Math.min(100, Math.ceil(type.section.size * type.section.lineHeight * sectionLines) + 10))
     : rankingHeaderHeight;
-  const rowBudget = layout.arrangement === 'above' ? 20 : 18;
+  const rowBudget = specimenCover ? Math.max(23, 40 - 3 * Math.max(0, layout.visibleRows - 5))
+    : layout.arrangement === 'above' ? 20 : 18;
   // Only static brand specimens may trade rows for headline space; template previews retain the authored count.
-  const minRows = fitSpecimenRows && motion.ranking.position === 'instant' ? Math.min(3, layout.visibleRows) : layout.visibleRows;
+  const minRows = !specimenCover && fitSpecimenRows && motion.ranking.position === 'instant'
+    ? Math.min(3, layout.visibleRows) : layout.visibleRows;
   const minimumRankingHeight = headerHeight + 16 + minRows * rowBudget;
   const previewStyle = type || palette ? {
     ...(type ? brandTypeVariables(type) : {}),
@@ -173,6 +176,7 @@ export function PopulationRanking({
   return (
     <CompositionStack className="ranking-composition" role="group" aria-label="Population ranking"
       data-arrangement={layout.arrangement} data-phase={sample.phase} stack={creative.stack} tokens={tokens}
+      data-specimen-cover={specimenCover ? '' : undefined}
       data-brand-preview={type || palette ? '' : undefined} data-brand-typography={type ? '' : undefined}
       data-brand-palette={palette ? '' : undefined} style={previewStyle}
       brandColors={palette ? { track: palette.dataTrack, divider: palette.divider } : undefined}
@@ -182,7 +186,19 @@ export function PopulationRanking({
       blocks={{
         brand: hasBrand ? <Brand settings={brandSettings} icon={<WorldframeGlobe />} /> : null,
         editorial: editorialSlot ?? (hasEditorial ? <Editorial settings={editorialSettings} title={title} subtitle={subtitle} /> : null),
-        time: <Time settings={timeSettings} year={yearLabel} status={status} progress={sample.seconds / sample.total}
+        time: specimenCover ? (
+          <div className="composition-time brand-cover-time">
+            <span className="chart-year" data-year={yearLabel}
+              style={{ '--cover-time-size': `${timeSettings.fontSize}px`, fontWeight: timeSettings.fontWeight,
+                color: timeSettings.color ?? undefined } as CSSProperties}>{yearLabel}</span>
+            <div className="brand-cover-context">
+              <span>Population estimates</span>
+              <span>K / M / B people</span>
+            </div>
+            <span className="brand-cover-sr-only">{status === 'Between estimates'
+              ? `Interpolated between ${yearLabel} and ${yearLabel + 1} midyear estimates.` : `${status}.`}</span>
+          </div>
+        ) : <Time settings={timeSettings} year={yearLabel} status={status} progress={sample.seconds / sample.total}
           startYear={dataset.startYear} endYear={dataset.endYear} />,
         source: <Attribution settings={sourceSettings} lines={attribution} backgroundColor={tokens.backgroundColor} />,
       }}
@@ -196,8 +212,8 @@ export function PopulationRanking({
         const creativeToRender = compact ? { ...rankingCreative, layout: { ...layout, visibleRows: rowCount } } : rankingCreative;
         return <svg className="composition-ranking-chart" viewBox={`0 0 ${width} ${height}`} focusable="false"
           preserveAspectRatio="none">
-          <line className="chart-rule" x2={width} y1={0.5} y2={0.5} />
-          {type ? (
+          {!specimenCover && <line className="chart-rule" x2={width} y1={0.5} y2={0.5} />}
+          {!specimenCover && (type ? (
             <foreignObject className="brand-ranking-header" y={1} width={width} height={headerHeight - 1}>
               <div className="brand-ranking-kickers">
                 <span>Countries and areas</span><span>People</span>
@@ -208,10 +224,12 @@ export function PopulationRanking({
               <text className="chart-kicker" y={25}>Countries and areas</text>
               <text className="chart-kicker" x={width} y={25} textAnchor="end">People</text>
             </>
-          )}
+          ))}
           <RankingChart frame={frameToRender} creative={creativeToRender} scaleMax={scaleMax}
             bounds={{ x: 0, y: headerHeight, width, height: height - headerHeight }}
-            label={compact ? `Population ranking, top ${rowCount}` : 'Population ranking'} emptyLabel="No estimates at this position"
+            label={specimenCover ? `Population ranking of countries and areas, top ${layout.visibleRows}`
+              : compact ? `Population ranking, top ${rowCount}` : 'Population ranking'}
+            emptyLabel="No estimates at this position"
             authoredLabels={palette ? { valueColor: ranking.style.primaryTextColor ?? color('value', 'foreground')! } : undefined}
             labelLeading={type && {
               name: type.entity.lineHeight * (type.entity.wrap ? 2 : 1),

@@ -6,16 +6,13 @@
   aspect-ratio: 9 / 16;
 }
 
-.brand-specimen-editorial,
-.brand-form-header {
+.brand-specimen-editorial {
   display: flex;
   flex-direction: column;
   width: 100%;
   min-width: 0;
-  gap: 8px;
+  gap: 7px;
 }
-
-.brand-specimen-editorial { gap: 5px; }
 
 .brand-specimen-warning {
   position: absolute;
@@ -30,26 +27,20 @@
   pointer-events: none;
 }
 
-.brand-specimen-accent {
-  display: flex;
-  gap: 4px;
-}
-
-.brand-specimen-accent span { height: 4px; }
-.brand-specimen-accent span + span { width: 9px; }
-
-.brand-text-treatment,
-.brand-specimen-subtitle,
-.brand-form-header > *,
-.brand-form-signature,
-.brand-form-source {
+.brand-specimen-subtitle {
   margin: 0;
   min-width: 0;
   max-width: 100%;
   overflow: clip;
 }
 
-.brand-text-treatment { overflow-clip-margin: 6px; }
+.brand-text-treatment {
+  margin: 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow: clip;
+  overflow-clip-margin: 6px;
+}
 
 .brand-text-stage,
 .brand-text-frame {
@@ -77,22 +68,70 @@
   pointer-events: none;
 }
 
-.brand-form-specimen {
+.brand-collection-specimen {
   display: block;
   width: 100%;
   height: 100%;
+  aspect-ratio: 4 / 5;
 }
 
-.brand-form-flow {
+.brand-collection-cover {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+  padding: 27px 28px 23px;
+  gap: 18px;
+}
+
+.brand-collection-signature,
+.brand-collection-credit {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.brand-collection-specimen .composition-brand {
+  font: inherit;
+  justify-content: var(--collection-signature-alignment, start);
+}
+
+.brand-collection-content {
+  position: relative;
   display: flex;
   flex-direction: column;
-  height: 100%;
-  gap: 14px;
-  overflow: hidden;
+  justify-content: center;
+  gap: 12px;
+  min-width: 0;
+  overflow: clip;
+  overflow-clip-margin: 5px;
 }
 
-.brand-form-shapes { display: block; width: 100%; min-height: 0; flex: 1 1 278px; }
-.brand-form-source { padding-block-start: 8px; flex: none; }
+.brand-collection-title { z-index: 1; }
+.brand-collection-shape { display: block; width: 100%; min-height: 0; }
+.brand-collection-specimen[data-variant="sticker"] .brand-collection-content { justify-content: start; padding-top: 20px; }
+.brand-collection-specimen[data-variant="sticker"] .brand-collection-shape { margin-block-start: auto; }
+.brand-collection-specimen[data-variant="plain"] .brand-collection-title {
+  padding-inline-start: 15px;
+  border-inline-start: 5px solid var(--collection-accent);
+}
+.brand-collection-specimen[data-variant="shapes"] .brand-collection-content { justify-content: end; gap: 20px; }
+.brand-collection-specimen[data-variant="number"] .brand-collection-content { gap: 18px; }
+.brand-collection-number { display: flex; flex-direction: column; max-width: 100%; }
+.brand-collection-number-label {
+  align-self: stretch;
+  font: 700 11px/1.3 "Manrope", sans-serif;
+  letter-spacing: 0.03em;
+}
+.brand-collection-specimen[data-variant="minimal"] .brand-collection-content { justify-content: end; padding-bottom: 30px; }
+.brand-collection-specimen[data-variant="minimal"] .brand-collection-title { width: 225px; }
+.brand-collection-dot {
+  position: absolute;
+  inset: 36px 25px auto auto;
+  width: 52px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--collection-secondary-accent);
+}
 
 .ranking-composition[data-brand-palette] .composition-editorial-title {
   color: var(--brand-display-color, var(--composition-primary));
@@ -249,4 +288,40 @@
 .ranking-composition[data-brand-typography] .chart-rank {
   font-family: var(--brand-supporting-font);
   font-variant-numeric: tabular-nums;
+}
+
+.ranking-composition[data-specimen-cover] .brand-cover-time {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0 14px;
+}
+
+.ranking-composition[data-specimen-cover] .brand-cover-time .chart-year {
+  width: auto;
+  font-size: clamp(36px, var(--cover-time-size), 72px);
+  line-height: 1;
+}
+
+.brand-cover-context {
+  display: flex;
+  flex-direction: column;
+  margin-inline-start: auto;
+  margin-block-end: 5px;
+  color: var(--brand-attribution-color, var(--composition-secondary));
+  font: 650 11px/1.35 var(--brand-attribution-font, sans-serif);
+  text-align: end;
+}
+
+.brand-cover-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

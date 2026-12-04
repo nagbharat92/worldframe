@@ -1,0 +1,25 @@
+.brand-text-treatment[data-treatment="sticker"] :is(.brand-sticker-stage, .brand-sticker-frame) {
+  display: block;
+  position: relative;
+}
+
+.brand-text-treatment[data-treatment="sticker"] .brand-sticker-svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+.brand-text-treatment[data-treatment="sticker"] .brand-sticker-source-ready {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  user-select: none;
+}
+
+.brand-text-treatment[data-treatment="sticker"] .brand-sticker-svg use {
+  pointer-events: none;
+}

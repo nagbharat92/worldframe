@@ -4,27 +4,32 @@ import { LabWorkspace } from '../workspace/LabWorkspace';
 import type { Artboard } from '../workspace/viewport';
 import { approveBrandAsset, brandKey, colorRoles, createBrandAsset, importBrandAsset, parseBrandAsset,
   reviseBrandAsset, type AssetKind, type BrandAsset } from './assets';
-import { FormControls, PaletteControls, TreatmentControls, TypographyControls } from './BrandControls';
+import { PaletteControls, TreatmentControls, TypographyControls } from './BrandControls';
 import { BrandSpecimen } from './BrandSpecimen';
+import { CollectionSpecimen } from './CollectionSpecimen';
 import { specimenContrast, specimenDecorativeContrast } from './contrast';
 import { formSeeds, paletteSeeds, treatmentSeeds, typeSeeds } from './seeds';
 import { exportBrandAsset, initialBrandAssets, readBrandLibrary, saveBrandLibrary } from './storage';
 import './fonts.css';
 import './brand-lab.css';
 
-type Mode = 'color' | 'typography' | 'form' | 'collection';
-type CollectionCover = { id: string; title: string; palette: string };
+type Mode = 'color' | 'typography' | 'collection';
+type CollectionCover = { id: string; title: string; palette: string;
+  variant: 'sticker' | 'plain' | 'shapes' | 'number' | 'minimal' };
 const modes: { id: Mode; label: string }[] = [
   { id: 'color', label: 'Color' }, { id: 'typography', label: 'Typography' },
-  { id: 'form', label: 'Form' }, { id: 'collection', label: 'Collection' },
+  { id: 'collection', label: 'Collection' },
 ];
 const initialCollection: CollectionCover[] = [
-  { id: 'cover-1', title: 'The world in numbers', palette: brandKey(paletteSeeds[0]) },
-  { id: 'cover-2', title: 'How populations change', palette: brandKey(paletteSeeds[1]) },
-  { id: 'cover-3', title: 'A century in motion', palette: brandKey(paletteSeeds[2]) },
-  { id: 'cover-4', title: 'Where people live', palette: brandKey(paletteSeeds[4]) },
-  { id: 'cover-5', title: 'The shape of growth', palette: brandKey(paletteSeeds[6]) },
-  { id: 'cover-6', title: 'Beyond the numbers', palette: brandKey(paletteSeeds[11]) },
+  { id: 'cover-1', title: 'A world of people', palette: 'lilac', variant: 'sticker' },
+  { id: 'cover-2', title: 'Population histories', palette: 'ink-and-candy', variant: 'number' },
+  { id: 'cover-3', title: 'The rise of cities', palette: 'butter', variant: 'shapes' },
+  { id: 'cover-4', title: 'Living longer', palette: 'rose', variant: 'plain' },
+  { id: 'cover-5', title: 'A changing world', palette: 'pistachio', variant: 'sticker' },
+  { id: 'cover-6', title: 'Where we live', palette: 'periwinkle', variant: 'minimal' },
+  { id: 'cover-7', title: 'In motion', palette: 'lagoon', variant: 'shapes' },
+  { id: 'cover-8', title: 'People and places', palette: 'peach', variant: 'plain' },
+  { id: 'cover-9', title: 'A closer look', palette: 'matcha', variant: 'minimal' },
 ];
 
 function assetsOf<K extends AssetKind>(records: readonly BrandAsset[], kind: K) {
@@ -50,13 +55,34 @@ function readLibrarySafely() {
 function AssetPicker({ label, records, value, select }: {
   label: string; records: readonly BrandAsset[]; value: string; select: (key: string) => void;
 }) {
-  return <label className="brand-field">{label}
-    <select value={value} onChange={event => select(event.currentTarget.value)}>
+  const id = useId();
+  return <div className="brand-field"><label htmlFor={id}>{label}</label>
+    <select id={id} value={value} onChange={event => select(event.currentTarget.value)}>
       {records.map(asset => <option key={brandKey(asset)} value={brandKey(asset)}>
         {asset.name}{asset.state === 'approved' ? ` (v${asset.version})` : ' (draft)'}
       </option>)}
     </select>
-  </label>;
+  </div>;
+}
+
+function VisualPicker({ label, records, selected, select }: {
+  label: string; records: readonly (BrandAsset<'palette'> | BrandAsset<'typography'>)[];
+  selected: string; select: (key: string) => void;
+}) {
+  return <div className="brand-visual-picker" role="group" aria-label={label}>
+    {records.map(asset => <button key={brandKey(asset)} type="button" className="brand-visual-choice"
+      aria-pressed={selected === brandKey(asset)} onClick={() => select(brandKey(asset))}>
+      {asset.kind === 'palette'
+        ? <span className="brand-visual-palette" aria-hidden="true" style={{
+          backgroundColor: asset.value.background, color: asset.value.foreground,
+        }}><i style={{ backgroundColor: asset.value.primaryAccent }} /></span>
+        : <span className="brand-aa" aria-hidden="true" style={{
+          fontFamily: asset.value.display.font === 'fraunces' ? 'Fraunces, serif' : 'Manrope, sans-serif',
+          fontWeight: asset.value.display.weight,
+        }}>Aa</span>}
+      <span>{asset.name || 'Untitled'}</span>
+    </button>)}
+  </div>;
 }
 
 function useSelection<T extends BrandAsset>(records: T[], fallback: NoInfer<T>) {
@@ -90,8 +116,9 @@ export function BrandLab({ dataset, datasetError, retryDataset, onDirtyChange }:
   const [pending, setPending] = useState<Record<string, BrandAsset>>({});
   const [notice, setNotice] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>('color');
-  const [title, setTitle] = useState('The world in\nnumbers');
-  const [subtitle, setSubtitle] = useState('Population estimates across countries and areas.');
+  const [title, setTitle] = useState('A world\nof people.');
+  const [subtitle, setSubtitle] = useState('');
+  const [rowCount, setRowCount] = useState(5);
   const [swatches, setSwatches] = useState(false);
   const [mobile, setMobile] = useState(false);
   const [insideBars, setInsideBars] = useState(false);
@@ -200,33 +227,46 @@ export function BrandLab({ dataset, datasetError, retryDataset, onDirtyChange }:
       const next = importBrandAsset(store.records, raw);
       if (!persist(next, 'Brand asset imported.')) return;
       selectAsset(asset);
-      const destination: Record<AssetKind, Mode> = { palette: 'color', typography: 'typography', form: 'form', treatment: 'typography' };
+      const destination: Record<AssetKind, Mode> = { palette: 'color', typography: 'typography', form: 'collection', treatment: 'typography' };
       setMode(destination[asset.kind]);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Could not import the asset.');
     }
   }
 
-  function lifecycle(asset: BrandAsset) {
+  function lifecycle(asset: BrandAsset, label = asset.name) {
+    const versions = records.filter(record => record.kind === asset.kind && record.id === asset.id);
     return <section className="brand-lifecycle" aria-label={`${asset.kind} asset`}>
-      <p className="control-hint">{asset.state === 'approved' ? `Approved · v${asset.version}` :
-        pending[brandKey(asset)] ? 'Draft · Unsaved changes' : 'Draft'}</p>
-      {asset.state === 'draft' && <label className="brand-field">Asset name
-        <input value={asset.name} maxLength={80}
-          onChange={event => edit(asset, { ...asset, name: event.currentTarget.value })} />
-      </label>}
-      <div className="brand-buttons">
-        {asset.state === 'draft' ? <>
-          <button type="button" className="panel-button" onClick={() => finish(asset, false)}>Save draft</button>
-          <button type="button" className="panel-button" onClick={() => finish(asset, true)}>Approve</button>
-          <button type="button" className="panel-button" onClick={() => reset(asset)}>Reset {asset.kind}</button>
-        </> : <button type="button" className="panel-button" onClick={() => revise(asset)}>Create draft revision</button>}
-        <button type="button" className="panel-button" onClick={() => create(asset, false)}>New</button>
-        <button type="button" className="panel-button" onClick={() => create(asset, true)}>Duplicate</button>
-        <button type="button" className="panel-button" onClick={() => {
-          try { exportBrandAsset(parseBrandAsset(asset)); }
-          catch (error) { setNotice(error instanceof Error ? error.message : 'Could not export the asset.'); }
-        }}>Export JSON</button>
+      <div className="brand-lifecycle-row">
+        <div><strong>{label || 'Untitled'}</strong>
+          <p className="control-hint">{asset.state === 'approved' ? `Approved · v${asset.version}` :
+            pending[brandKey(asset)] ? 'Draft · Unsaved changes' : 'Draft'}</p>
+        </div>
+        {asset.state === 'draft' && <button type="button" className="panel-button" onClick={() => finish(asset, false)}>Save draft</button>}
+        <details className="brand-overflow">
+          <summary aria-label={`${asset.kind} actions`} title={`${asset.kind} actions`}>···</summary>
+          <div className="brand-asset-actions">
+            <button type="button" onClick={() => create(asset, false)}>New</button>
+            <button type="button" onClick={() => create(asset, true)}>Duplicate</button>
+            {asset.state === 'draft' && <>
+              <button type="button" onClick={() => {
+                const name = window.prompt('Rename draft', asset.name)?.trim();
+                if (name) edit(asset, { ...asset, name: name.slice(0, 80) });
+              }}>Rename</button>
+              <button type="button" onClick={() => reset(asset)}>Reset {asset.kind}</button>
+            </>}
+            <button type="button" onClick={() => upload.current?.click()}>Import JSON</button>
+            <button type="button" onClick={() => {
+              try { exportBrandAsset(parseBrandAsset(asset)); }
+              catch (error) { setNotice(error instanceof Error ? error.message : 'Could not export the asset.'); }
+            }}>Export JSON</button>
+            {asset.state === 'draft'
+              ? <button type="button" onClick={() => finish(asset, true)}>Approve</button>
+              : <button type="button" onClick={() => revise(asset)}>Create draft revision</button>}
+            {versions.length > 1 && <AssetPicker label="Version" records={versions} value={brandKey(asset)}
+              select={key => { const selected = versions.find(record => brandKey(record) === key); if (selected) selectAsset(selected); }} />}
+          </div>
+        </details>
       </div>
     </section>;
   }
@@ -242,23 +282,27 @@ export function BrandLab({ dataset, datasetError, retryDataset, onDirtyChange }:
   const typeCards = currentAssets(typefaces).map(item => item.id === typography.id ? typography : item);
   const cards = mode === 'color' ? colorCards.map(item => ({ id: brandKey(item), name: item.name, palette: item, typography }))
     : mode === 'typography' ? typeCards.map(item => ({ id: brandKey(item), name: item.name, palette, typography: item }))
-      : mode === 'form' ? [{ id: 'form-board', name: 'Form studies', palette, typography }]
-        : covers.map(item => ({ id: item.id, name: item.title, palette: assetForCover(item), typography }));
+      : covers.map(item => ({ id: item.id, name: item.title, palette: assetForCover(item), typography }));
   const columns = mode === 'collection' ? 3 : mode === 'color' ? 6 : 3;
   const artboards: Artboard[] = cards.map((card, index) => ({
-    id: card.id, name: card.name || 'Untitled', width: 1080, height: 1920, compositionId: 'brand-specimen',
-    position: { x: index % columns * 1230, y: Math.floor(index / columns) * 2140 },
+    id: card.id, name: card.name || 'Untitled', width: 1080, height: mode === 'collection' ? 1350 : 1920,
+    compositionId: 'brand-specimen',
+    position: { x: index % columns * 1230, y: Math.floor(index / columns) * (mode === 'collection' ? 1520 : 2140) },
   }));
   const selectedArtboardId = mode === 'color' ? brandKey(palette) : mode === 'typography' ? brandKey(typography)
-    : mode === 'collection' ? cover.id : 'form-board';
-  const contrast = specimenContrast(palette.value, typography.value, treatment.value, insideBars);
-  const decorative = [...specimenDecorativeContrast(palette.value, treatment.value),
-    ...specimenDecorativeContrast(palette.value, treatment.value, form.value)];
+    : cover.id;
+  const contrast = specimenContrast(palette.value, typography.value, treatment.value, insideBars, Boolean(subtitle));
+  const decorative = specimenDecorativeContrast(palette.value, treatment.value);
   function specimen(card: typeof cards[number], mobileView = false) {
+    const index = covers.findIndex(item => item.id === card.id);
+    if (mode === 'collection' && !mobileView && index >= 0) {
+      return <CollectionSpecimen palette={card.palette.value} typography={card.typography.value} treatment={treatment.value}
+        title={card.name} variant={covers[index].variant} index={initialCollection.findIndex(item => item.id === card.id)} />;
+    }
     if (!dataset) return <div className="preview-message" role="status">{datasetError ? 'Preview unavailable' : 'Loading specimens…'}</div>;
     return <BrandSpecimen palette={card.palette.value} typography={card.typography.value} treatment={treatment.value}
-      form={form.value} dataset={dataset} title={mode === 'collection' && !mobileView ? card.name : title} subtitle={subtitle}
-      mode={mode === 'form' && !mobileView ? 'form' : 'cover'} insideBars={mode === 'color' && insideBars} />;
+      form={form.value} dataset={dataset} title={title} subtitle={subtitle} rowCount={rowCount}
+      insideBars={mode === 'color' && insideBars} />;
   }
   function moveCover(delta: number) {
     setCovers(previous => {
@@ -268,21 +312,30 @@ export function BrandLab({ dataset, datasetError, retryDataset, onDirtyChange }:
     });
   }
 
-  const picker = <AssetPicker label="Palette" records={palettes} value={brandKey(palette)} select={selectPalette} />;
   const tabs = modes.map(({ id, label }) => ({ id, label, content: (
     <div className="brand-tab-content">
       {id === 'color' && <>
-        {picker}
-        <label className="brand-field">Specimen headline <textarea rows={2} maxLength={100} value={title}
-          onChange={event => setTitle(event.currentTarget.value)} /></label>
-        <label className="brand-field">Specimen supporting text <input maxLength={120} value={subtitle}
-          onChange={event => setSubtitle(event.currentTarget.value)} /></label>
-        <label className="brand-inline-option"><input type="checkbox" checked={insideBars}
-          onChange={event => setInsideBars(event.currentTarget.checked)} /> Compare labels inside bars</label>
+        <VisualPicker label="Palettes" records={colorCards} selected={brandKey(palette)} select={selectPalette} />
         {lifecycle(palette)}
         <PaletteControls value={palette.value} onChange={value => edit(palette, { ...palette, value })}
           contrast={contrast} showSwatches={swatches} onSwatches={setSwatches} mobile={mobile} onMobile={setMobile}
           disabled={palette.state === 'approved'} />
+        <details className="property-group brand-specimen-options">
+          <summary>Specimen options</summary>
+          <div>
+            <label className="brand-field">Specimen headline <textarea rows={2} maxLength={100} value={title}
+              onChange={event => setTitle(event.currentTarget.value)} /></label>
+            <label className="brand-field">Specimen supporting text <input maxLength={120} value={subtitle}
+              onChange={event => setSubtitle(event.currentTarget.value)} /></label>
+            <label className="brand-field">Ranking rows
+              <select value={rowCount} onChange={event => setRowCount(Number(event.currentTarget.value))}>
+                {[3, 4, 5, 6, 8, 10, 12].map(count => <option key={count}>{count}</option>)}
+              </select>
+            </label>
+            <label className="brand-inline-option"><input type="checkbox" checked={insideBars}
+              onChange={event => setInsideBars(event.currentTarget.checked)} /> Compare labels inside bars</label>
+          </div>
+        </details>
         <details className="property-group">
           <summary>Decorative contrast</summary>
           <div>
@@ -294,29 +347,22 @@ export function BrandLab({ dataset, datasetError, retryDataset, onDirtyChange }:
         </details>
       </>}
       {id === 'typography' && <>
-        <AssetPicker label="Typography system" records={typefaces} value={brandKey(typography)} select={selectType} />
+        <VisualPicker label="Typography systems" records={typeCards} selected={brandKey(typography)} select={selectType} />
         {lifecycle(typography)}
         <fieldset className="brand-properties" disabled={typography.state === 'approved'}>
           <TypographyControls value={typography.value} onChange={value => edit(typography, { ...typography, value })} />
         </fieldset>
-        <AssetPicker label="Text treatment" records={treatments} value={brandKey(treatment)} select={selectTreatment} />
-        {lifecycle(treatment)}
+        {lifecycle(treatment, 'Text treatment')}
         <fieldset className="brand-properties" disabled={treatment.state === 'approved'}>
           <TreatmentControls value={treatment.value} onChange={value => edit(treatment, { ...treatment, value })} />
         </fieldset>
-      </>}
-      {id === 'form' && <>
-        {picker}
-        <AssetPicker label="Form asset" records={forms} value={brandKey(form)} select={selectForm} />
-        {lifecycle(form)}
-        <fieldset className="brand-properties" disabled={form.state === 'approved'}>
-          <FormControls value={form.value} onChange={value => edit(form, { ...form, value })} />
-        </fieldset>
+        <details className="property-group"><summary>Saved treatments</summary><div>
+          <AssetPicker label="Text treatment" records={treatments} value={brandKey(treatment)} select={selectTreatment} />
+        </div></details>
       </>}
       {id === 'collection' && <>
         <p className="control-hint">Publication cover studies. Not a platform crop preview.</p>
         <AssetPicker label="Collection typography" records={typefaces} value={brandKey(typography)} select={selectType} />
-        <AssetPicker label="Collection form" records={forms} value={brandKey(form)} select={selectForm} />
         <label className="brand-field">Cover
           <select value={cover.id} onChange={event => setCoverId(event.currentTarget.value)}>
             {covers.map(item => <option value={item.id} key={item.id}>{item.title}</option>)}
@@ -328,6 +374,10 @@ export function BrandLab({ dataset, datasetError, retryDataset, onDirtyChange }:
           <button className="panel-button" type="button" disabled={coverIndex === 0} onClick={() => moveCover(-1)}>Move earlier</button>
           <button className="panel-button" type="button" disabled={coverIndex === covers.length - 1} onClick={() => moveCover(1)}>Move later</button>
         </div>
+        <details className="property-group"><summary>Saved geometry assets</summary><div>
+          <AssetPicker label="Legacy form asset" records={forms} value={brandKey(form)} select={selectForm} />
+          {lifecycle(form, 'Legacy geometry')}
+        </div></details>
       </>}
     </div>
   ) }));
@@ -346,7 +396,6 @@ export function BrandLab({ dataset, datasetError, retryDataset, onDirtyChange }:
       inspectorIntro={<div className="brand-inspector-intro">
         <a className="ranking-template-return" href="#/templates">Back to templates</a>
         <h2>Brand Lab</h2>
-        <button type="button" className="panel-button" onClick={() => upload.current?.click()}>Import brand JSON</button>
         <input ref={upload} type="file" accept=".json,application/json" aria-label="Brand asset JSON file" hidden
           onChange={event => {
             const file = event.currentTarget.files?.[0];

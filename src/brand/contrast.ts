@@ -23,7 +23,7 @@ const thresholdFor = ({ size, weight }: Typography[keyof Typography]) =>
   size >= 24 || (size >= 56 / 3 && weight >= 700) ? 3 : 4.5;
 
 export function specimenContrast(palette: Palette, typography: Typography, treatment: Treatment,
-  insideBars = false): readonly ContrastCheck[] {
+  insideBars = false, supportingCopy = false): readonly ContrastCheck[] {
   const check = (label: string, role: keyof Typography, foreground = palette[typography[role].color],
     background = palette.background, threshold = thresholdFor(typography[role])) =>
     ({ label, ratio: contrastRatio(foreground, background), threshold });
@@ -34,16 +34,13 @@ export function specimenContrast(palette: Palette, typography: Typography, treat
     treatment.kind === 'outline' ? palette.background : palette[treatment.surface]);
   return [
     headline,
-    check('Supporting copy / background', 'supporting'),
-    check('Chart heading / background', 'section'),
+    ...(supportingCopy ? [check('Supporting copy / background', 'supporting')] : []),
     ...(insideBars ? [
       check('Country names inside bars / fill', 'entity', undefined, palette.dataFill, 4.5),
       check('Country names beside short bars / track', 'entity', undefined, palette.dataTrack, 4.5),
     ] : [check('Entity labels (country names) / background', 'entity', undefined, undefined, 4.5)]),
-    check('Ranks and chart units / background', 'supporting', undefined, undefined, 4.5),
     check('Numerical values / background', 'value', undefined, undefined, 4.5),
     check('Year / background', 'time'),
-    check('Time status and endpoints / background', 'time', undefined, undefined, 4.5),
     check('Source attribution / background', 'attribution'),
     check('Brand signature / background', 'signature'),
   ];
@@ -61,9 +58,6 @@ export function specimenDecorativeContrast(palette: Palette, treatment: Treatmen
   const outline = treatment.kind === 'outline';
   return [
     check('Data bars / tracks', palette.dataFill, palette.dataTrack),
-    check('Timeline progress / track', palette.primaryAccent, palette.dataTrack),
-    check('Secondary accent / background', palette.secondaryAccent, palette.background),
-    check('Dividers / background', palette.divider, palette.background),
     ...(treatment.kind !== 'plain' && (!outline || treatment.outline > 0)
       ? [check(outline ? 'Treatment outline / background' : 'Treatment surface / background',
         palette[treatment.surface], palette.background)] : []),

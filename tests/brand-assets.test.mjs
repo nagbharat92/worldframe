@@ -39,22 +39,16 @@ function ratio(first, second) {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
-test('all curated colors remain unchanged and seed supporting/sticker text is readable', () => {
-  assert.deepEqual(paletteSeeds.map(({ name, value: p }) =>
-    [name, p.background, p.foreground, p.primaryAccent, p.secondaryAccent, p.dataTrack]), [
-    ['Matcha', '#F1F2E5', '#174F3B', '#82AD75', '#ACC6B5', '#D8E4CB'],
-    ['Butter', '#FAF5DC', '#38391F', '#F3E66B', '#D9BC66', '#E8D8A3'],
-    ['Blue Hour', '#E0EFF8', '#193D5C', '#83C5E8', '#A6B5DD', '#B4D5E8'],
-    ['Peach', '#FBE8DF', '#713D32', '#E89B83', '#D8A9A0', '#F1C5B3'],
-    ['Lilac', '#F0EAF8', '#493660', '#AE9AD9', '#BEB5DC', '#D9CBEA'],
-    ['Rose', '#F9E7EB', '#692F48', '#DB91AB', '#D5A5B8', '#EEC3D0'],
-    ['Lagoon', '#DFF0EC', '#174F51', '#6AB7AF', '#90C9D0', '#B3DCD5'],
-    ['Terracotta', '#F2E5D6', '#663E2C', '#CB8B6D', '#C3A38B', '#E4C4AC'],
-    ['Pistachio', '#EAF0D4', '#384B28', '#A4C373', '#BCC99C', '#CFDFAB'],
-    ['Periwinkle', '#D6E4FA', '#283B63', '#8F9FE1', '#C5B4F3', '#BFCFED'],
-    ['Lemon', '#F9F28C', '#34351E', '#D8E89B', '#FCF6EB', '#E5D96E'],
-    ['Ink & Candy', '#272824', '#FAF6EB', '#F582C1', '#B9E7A4', '#454740'],
+test('refined palette seeds retain their family IDs and readable text', () => {
+  assert.deepEqual(paletteSeeds.map(({ id }) => id), [
+    'matcha', 'butter', 'blue-hour', 'peach', 'lilac', 'rose', 'lagoon',
+    'terracotta', 'pistachio', 'periwinkle', 'lemon', 'ink-and-candy',
   ]);
+  const backgrounds = Object.fromEntries(paletteSeeds.map(({ id, value }) => [id, value.background]));
+  assert.equal(backgrounds.lilac, '#C5B0F5');
+  assert.equal(backgrounds.pistachio, '#BDE9A5');
+  assert.equal(backgrounds.butter, '#F9EC9B');
+  assert.equal(backgrounds.rose, '#F5C7D9');
   for (const { name, value } of paletteSeeds) {
     assert.equal(value.dataFill, value.primaryAccent);
     assert.ok(ratio(value.secondaryForeground, value.background) >= 4.5, `${name} supporting text`);
