@@ -7,3 +7,9 @@
 .destination-fit p { margin: 6px 0 8px; }
 .artboard-status { font-size: 10px; white-space: nowrap; color: var(--cp-text-soft); }
 .artboard-status[data-validation="needs-room"] { color: #f4d661; }
+.artboard-label:has(.artboard-status) { max-width: 100%; flex-wrap: wrap; row-gap: 2px; }
+.artboard-label:has(.artboard-status) > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
