@@ -4,11 +4,9 @@ import type { MotionSettings } from '../../motion/settings';
 import { contrastingText } from '../ranking/rowLayout';
 import { fontFamilies, toneTrack, type ComponentId, type CompositionCreative } from './creative';
 import { resolveStackBlocks, validateStackFit } from './stackLayout';
+import type { AdaptiveLayout } from './adaptiveLayout';
 import './composition-stack.css';
 
-const width = 360;
-const height = 640;
-const overflows = (node: Element) => node.scrollHeight > node.clientHeight || node.scrollWidth > node.clientWidth;
 
 interface CompositionStackProps extends Omit<ComponentProps<'svg'>, 'children' | 'ref' | 'viewBox'> {
   stack: CompositionCreative['stack'];
@@ -21,6 +19,7 @@ interface CompositionStackProps extends Omit<ComponentProps<'svg'>, 'children' |
   renderRanking: (size: { width: number; height: number }) => ReactNode;
   minimumRankingHeight: number;
   onLayoutWarning?: (message: string | null) => void;
+  adaptive?: AdaptiveLayout;
 }
 
 interface Measurement {
@@ -30,8 +29,10 @@ interface Measurement {
 
 export function CompositionStack({
   stack, tokens, motion, sample, blocks, sourceSeparator, renderRanking, minimumRankingHeight, onLayoutWarning, brandColors,
-  className, style, ...svgProps
+  className, style, adaptive, ...svgProps
 }: CompositionStackProps) {
+  const width = adaptive?.width ?? 360;
+  const height = adaptive?.height ?? 640;
   const [measurement, setMeasurement] = useState<Measurement>();
   const latest = useRef<Measurement | undefined>(undefined);
   const flow = useRef<HTMLDivElement>(null);
@@ -51,7 +52,9 @@ export function CompositionStack({
       if (rankingHeight !== null && !Number.isFinite(rankingHeight)) return;
       // Check authored overflow locally: the slots clip motion before it can affect the stack's measurements.
       const authoredContent = node.querySelectorAll('.composition-block:not([data-component="ranking"]) > .composition-block-motion');
-      const overflowing = overflows(node) || Array.from(authoredContent).some(content => content.scrollWidth > content.clientWidth);
+      const overflowing = node.scrollHeight > node.clientHeight + (adaptive ? 1 : 0)
+        || node.scrollWidth > node.clientWidth + (adaptive ? 1 : 0)
+        || Array.from(authoredContent).some(content => content.scrollWidth > content.clientWidth + (adaptive ? 1 : 0));
       const warning = validateStackFit(overflowing, rankingHeight, minimumRankingHeight);
       if (latest.current?.rankingHeight === rankingHeight && latest.current.warning === warning) return;
       const next = { rankingHeight, warning };
@@ -64,7 +67,7 @@ export function CompositionStack({
     observer.observe(node);
     for (const block of node.children) observer.observe(block);
     return () => observer.disconnect();
-  }, [stack, orderKey, minimumRankingHeight]);
+  }, [stack, orderKey, minimumRankingHeight, adaptive]);
 
   useEffect(() => {
     if (!measurement || measurement !== latest.current || !onLayoutWarning
@@ -73,7 +76,7 @@ export function CompositionStack({
     onLayoutWarning(measurement.warning);
   }, [measurement, onLayoutWarning]);
 
-  const fallback = measurement?.warning != null;
+  const fallback = !adaptive && measurement?.warning != null;
   const background = tokens.backgroundColor;
   const palette = {
     ...style,
@@ -98,10 +101,13 @@ export function CompositionStack({
   return (
     <svg {...svgProps} className={className ? `composition-artboard ${className}` : 'composition-artboard'}
       viewBox={`0 0 ${width} ${height}`} focusable="false" style={palette}
-      data-layout={fallback ? 'fallback' : measurement ? 'valid' : 'measuring'}>
+      data-adaptive={adaptive?.density}
+      data-fit-issue={adaptive && measurement?.warning ? 'Content exceeds the available layout area' : undefined}
+      data-layout={fallback ? 'fallback' : !measurement ? 'measuring' : measurement.warning ? 'overflow' : 'valid'}>
       <foreignObject width={width} height={height}>
         <div className="composition-stack-inset"
-          style={{ paddingInline: stack.horizontalPadding, paddingBlock: stack.verticalPadding }}>
+          style={adaptive ? { position: 'absolute', ...adaptive.area }
+            : { paddingInline: stack.horizontalPadding, paddingBlock: stack.verticalPadding }}>
           <div className="composition-stack" ref={flow}>
             {order.map(({ id, gap, alignment }) => {
               const presentation = motionStyle(id);
@@ -109,7 +115,9 @@ export function CompositionStack({
               <div key={id} className="composition-block" data-component={id} data-alignment={alignment}
                 aria-hidden={fallback && id !== 'source' ? true : undefined}
                 ref={id === 'ranking' ? rankingSlot : undefined}
-                style={{ '--composition-alignment': alignment, marginBlockStart: gap } as CSSProperties}>
+                style={{ '--composition-alignment': alignment, marginBlockStart: !adaptive ? gap
+                  : Math.min(gap, adaptive.density === 'authored' ? 14 : 5),
+                ...(adaptive && id === 'ranking' ? { minHeight: Math.ceil(minimumRankingHeight) } : {}) } as CSSProperties}>
                 {id === 'source' ? (
                   <>
                     {sourceSeparator && (
@@ -129,7 +137,7 @@ export function CompositionStack({
                       ? 'transition' : undefined}>
                     {id === 'ranking'
                       ? !fallback && measurement?.rankingHeight != null && renderRanking({
-                        width: width - 2 * stack.horizontalPadding, height: measurement.rankingHeight,
+                        width: adaptive?.area.width ?? width - 2 * stack.horizontalPadding, height: measurement.rankingHeight,
                       })
                       : blocks[id]}
                   </div>

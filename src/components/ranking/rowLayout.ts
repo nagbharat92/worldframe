@@ -8,7 +8,7 @@ export interface RowLabelLeading {
 }
 
 export function rowGeometry(creative: RankingCreative, x: number, width: number, availableHeight: number,
-  leading?: RowLabelLeading) {
+  leading?: RowLabelLeading, adaptive = false) {
   const { layout, visibility, identity, typography } = creative;
   const showIdentity = visibility.identity && identity.mode !== 'none';
   const hasLabel = visibility.name || showIdentity;
@@ -37,8 +37,9 @@ export function rowGeometry(creative: RankingCreative, x: number, width: number,
   const lastLane = layout.visibleRows - 0.55;
   const budget = availableHeight - 8;
   const pitchLimit = Math.max((budget - naturalHeight) / lastLane, (budget + rowGap) / (lastLane + 1));
-  const pitch = Math.min(preferredPitch, pitchLimit);
-  const fit = Math.min(1, (pitch - rowGap) / naturalHeight);
+  const pitch = adaptive ? Math.max(naturalHeight + Math.min(layout.rowSpacing, 8),
+    Math.min(53, (availableHeight - 8) / layout.visibleRows)) : Math.min(preferredPitch, pitchLimit);
+  const fit = adaptive ? 1 : Math.min(1, (pitch - rowGap) / naturalHeight);
   const height = naturalHeight * fit;
   const labelHeight = naturalLabelHeight * fit;
   const barHeight = naturalBarHeight * fit;
@@ -65,7 +66,7 @@ export function rowGeometry(creative: RankingCreative, x: number, width: number,
   return {
     x, pitch, labelY, labelHeight, barX, barY, barHeight, trackWidth, hasLabel,
     gap, inlineLabelWidth, outsideValueWidth, contentX, contentWidth, showIdentity,
-    nameSize, valueSize, rankSize, identitySize, labelNeed, valueNeed,
+    nameSize, valueSize, rankSize, identitySize, labelNeed, valueNeed, naturalHeight,
   };
 }
 

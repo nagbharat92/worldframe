@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 
 const url = new URL(process.argv[2] ?? 'http://127.0.0.1:4173/worldframe/');
+url.searchParams.set('view', 'master');
 url.hash = '/labs/ranking';
 const shots = process.env.PLATFORM_SCREENSHOTS;
 if (shots) mkdirSync(shots, { recursive: true });
@@ -140,7 +141,8 @@ try {
     await fitted.getByRole('slider', { name: 'Timeline position' }).fill(progress);
     await fitted.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     assert.deepEqual(await layer(fitted).locator('[data-presence=content]').evaluateAll(nodes =>
-      nodes.map(node => [node.dataset.collision, node.dataset.regions])), [], `manually fitted at ${progress}`);
+      nodes.map(node => [node.dataset.collision, node.dataset.regions])),
+    [['brand', 'top'], ['brand', 'top']], `V0.8 fixture at ${progress}; V0.8.1 also protects the signature`);
   }
   await fitted.getByRole('slider', { name: 'Timeline position' }).fill('0.5');
   await shot(fitted, '07-fitted-ranking');

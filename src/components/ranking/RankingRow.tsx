@@ -25,6 +25,7 @@ interface RankingRowProps extends RowIdentityProps {
   labelsOccluded: boolean;
   hideRank?: boolean;
   inTransit?: boolean;
+  adaptive?: boolean;
   barWidth: number;
   barColor: string;
   dataAttributes?: RowDataAttributes;
@@ -66,7 +67,7 @@ export function RankingExitRow({ id, name, identity, y, opacity, offsetX = 0, cr
 }
 
 export function RankingRow({
-  id, rank, name, valueLabel, accessibleValueLabel, identity, labelsOccluded, hideRank, inTransit, y, barWidth, barColor,
+  id, rank, name, valueLabel, accessibleValueLabel, identity, labelsOccluded, hideRank, inTransit, adaptive, y, barWidth, barColor,
   opacity = 1, offsetX = 0, creative, geometry, dataAttributes, authoredLabels,
 }: RankingRowProps) {
   const { layout, visibility, style, typography } = creative;
@@ -99,7 +100,7 @@ export function RankingRow({
     }
   }
   const valueWidth = layout.arrangement === 'above'
-    ? visibility.value ? hasLabel ? Math.min(textWidth * 0.45, valueNeed) : textWidth : 0
+    ? visibility.value ? hasLabel ? Math.min(textWidth * 0.45, adaptive ? Math.max(valueNeed, valueSize * 6) : valueNeed) : textWidth : 0
     : outsideValueWidth;
   const labelWidth = layout.arrangement === 'inline' ? inlineLabelWidth
     : layout.arrangement === 'inside' ? textWidth

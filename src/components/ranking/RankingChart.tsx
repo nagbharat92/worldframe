@@ -18,13 +18,14 @@ interface RankingChartProps {
   rowPresentation?: (id: string) => { opacity: number; offsetX?: number };
   authoredLabels?: { valueColor: string };
   labelLeading?: RowLabelLeading;
+  adaptive?: boolean;
 }
 
 export function RankingChart({
   frame, creative, scaleMax, bounds, label, emptyLabel, formatValue, formatAccessibleValue, renderIdentity,
-  rowDataAttributes, rowPresentation, authoredLabels, labelLeading,
+  rowDataAttributes, rowPresentation, authoredLabels, labelLeading, adaptive,
 }: RankingChartProps) {
-  const geometry = rowGeometry(creative, bounds.x, bounds.width, bounds.height, labelLeading);
+  const geometry = rowGeometry(creative, bounds.x, bounds.width, bounds.height, labelLeading, adaptive);
   const rows = frame.rows.map(row => {
     const additional = rowPresentation?.(row.id);
     return {
@@ -50,9 +51,13 @@ export function RankingChart({
           barWidth={scaleMax ? geometry.trackWidth * row.value / scaleMax : 0}
           barColor={creative.style.barColorMode === 'entity' ? entityColor(row.id) : creative.style.barColor}
           identity={geometry.showIdentity ? renderIdentity?.(row) : undefined}
-          labelsOccluded={hidden.has(row.id)} hideRank={frame.hideRanks} opacity={opacity} offsetX={offsetX}
+          labelsOccluded={!adaptive && hidden.has(row.id)} hideRank={frame.hideRanks} opacity={opacity} offsetX={offsetX}
+          adaptive={adaptive}
           inTransit={Math.abs(row.lane - (row.rank - 1)) > 1e-6}
-          dataAttributes={rowDataAttributes?.(row)} creative={creative} geometry={geometry}
+          dataAttributes={{ ...rowDataAttributes?.(row), ...(adaptive ? {
+            'data-bar-fraction': String(scaleMax ? row.value / scaleMax : 0),
+            'data-bar-scale-width': String(geometry.trackWidth),
+          } : {}) }} creative={creative} geometry={geometry}
           authoredLabels={authoredLabels} />
       ))}
       {!frame.rows.length && <text className="chart-empty" x={bounds.x} y={bounds.y + 12}>{emptyLabel}</text>}

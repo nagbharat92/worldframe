@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRankingBrandPreview } from '../../brand/RankingBrandPreview';
 import type { ComponentId, CompositionCreative } from '../../components/composition/creative';
 import { PopulationSourceDetails } from '../../datasets/PopulationSourceDetails';
@@ -6,7 +6,8 @@ import { loadPopulation, populationSource, type PopulationDataset } from '../../
 import { populationEpisode as episode } from '../../episodes/population-history';
 import { motionWarnings, phaseLabels, sampleEpisode, totalDuration } from '../../motion/evaluate';
 import { defaultMotion, motionRanges, type MotionSettings } from '../../motion/settings';
-import { instagramReels } from '../../platform/profile';
+import { destinations, instagramReels, type PlatformProfile } from '../../platform/profile';
+import type { ValidationStatus } from '../../platform/validate';
 import type { TemplateRecord } from '../../studio/templates';
 import { PopulationRanking } from '../../templates/population-ranking/PopulationRanking';
 import { yearAt } from '../../timeline/timeline';
@@ -20,6 +21,7 @@ import { EpisodePhaseStrip, MotionControls } from './MotionControls';
 import { classicPreferences, defaultPreferences, editorialRankingCreative, episodeTextLimits, readPreferences,
   serializedClassicDefaults, serializedDefaults, writePreferences } from './preferences';
 import { TemplateInspector } from './TemplateInspector';
+import { DerivedRanking } from './DerivedRanking';
 
 export interface RankingLabProps {
   template?: TemplateRecord;
@@ -35,9 +37,7 @@ export interface RankingLabProps {
 type DatasetState = { status: 'loading' } | { status: 'ready'; dataset: PopulationDataset }
   | { status: 'error'; message: string };
 
-const artboards = arrangeArtboards([
-  { id: 'population-portrait', name: 'Portrait', width: 1080, height: 1920, compositionId: episode.template },
-]);
+const masterBoard = { id: 'population-portrait', name: 'Portrait', width: 1080, height: 1920, compositionId: episode.template };
 
 function formatTime(seconds: number) {
   const whole = Math.floor(seconds);
@@ -64,13 +64,31 @@ export function RankingLab({
   const [storageWarning, setStorageWarning] = useState(stored.warning);
   const [saveFailed, setSaveFailed] = useState(false);
   const [layoutWarning, setLayoutWarning] = useState<string | null>(null);
+  const legacyFixture = new URLSearchParams(window.location.search).get('view') === 'master';
+  const [enabled, setEnabled] = useState<string[]>(() => template || legacyFixture ? [] : ['instagram-reels', 'youtube-shorts']);
+  const [showMaster, setShowMaster] = useState(Boolean(template) || legacyFixture);
+  const [validation, setValidation] = useState<Record<string, ValidationStatus>>({});
+  const [openFit, setOpenFit] = useState<string | null>(null);
+  const profiles = useMemo(() => new Map<string, PlatformProfile>(destinations.map(item => [item.profile.id, item.profile])), []);
+  const profileForArtboard = useCallback((board: { id: string }) =>
+    board.id === masterBoard.id ? instagramReels : profiles.get(board.id), [profiles]);
+  const artboards = useMemo(() => arrangeArtboards([
+    ...(showMaster ? [masterBoard] : []),
+    ...destinations.filter(item => enabled.includes(item.profile.id)).map(({ profile, width, height }) => ({
+      id: profile.id, name: profile.label, width, height, compositionId: episode.template,
+    })),
+  ]), [enabled, showMaster]);
+  const report = useCallback((id: string, status: ValidationStatus) => {
+    setValidation(current => ({ ...current, [id]: status }));
+  }, []);
   const [attempt, setAttempt] = useState(0);
   const [data, setData] = useState<DatasetState>({ status: 'loading' });
   const approved = template?.state === 'approved';
-  const brandPreview = useRankingBrandPreview();
+  const brandPreview = useRankingBrandPreview(!legacyFixture && !template && artwork === 'editorial' && stored.warning === null);
   const creative = approved ? template.creative : workingCreative;
   const episodeContent = approved ? episode.content : previewContent;
   const editorialArtwork = !template && artwork === 'editorial';
+  const branded = Boolean(brandPreview.palette || brandPreview.typography || brandPreview.treatment);
   const { motion } = creative;
   const timeline = useTimeline(totalDuration(stored.values.creative.motion.timing), stored.values.loop);
   const { loop } = timeline;
@@ -145,16 +163,14 @@ export function RankingLab({
     setAttempt(value => value + 1);
   }
 
-  const composition = dataset
-    ? <PopulationRanking dataset={dataset} episodeSeconds={sample.seconds} brandPalette={brandPreview.palette}
-        brandTypography={brandPreview.typography}
-        brandPreviewBaseline={editorialArtwork ? editorialRankingCreative : undefined}
-        specimenCover={editorialArtwork} sourceOnArt={!editorialArtwork || creative.source.separator ? 'full' : 'tag'}
-        creative={creative} title={episodeContent.title} subtitle={episodeContent.subtitle}
-        attribution={populationSource.attribution} onLayoutWarning={setLayoutWarning} />
-    : <div className="preview-message" role={data.status === 'loading' ? 'status' : 'alert'}>
-        {data.status === 'loading' ? 'Loading population data…' : 'Population data could not load.'}
-      </div>;
+  const master = useMemo(() => dataset && ({
+    dataset, creative, title: episodeContent.title, subtitle: episodeContent.subtitle, attribution: populationSource.attribution,
+    brandPalette: brandPreview.palette, brandTypography: brandPreview.typography, brandTreatment: brandPreview.treatment,
+    brandPreviewBaseline: editorialArtwork ? editorialRankingCreative : undefined,
+    specimenCover: editorialArtwork || (!template && branded),
+    sourceOnArt: !editorialArtwork || creative.source.separator ? 'full' as const : 'tag' as const,
+  }), [dataset, creative, episodeContent, brandPreview.palette, brandPreview.typography, brandPreview.treatment,
+    editorialArtwork, template, branded]);
 
   const playback = (
       <section className="playback" aria-labelledby="playback-heading">
@@ -249,12 +265,45 @@ export function RankingLab({
   const inspectorControls = { creative, setCreative, selected, select };
   return (
     <LabWorkspace title="Ranking Lab" artboards={artboards} playback={playback}
-      platform={instagramReels} mobilePlayback={{ playing: timeline.playing, disabled: !dataset, toggle: timeline.playPause }}
+      profileForArtboard={profileForArtboard}
+      mobilePlayback={{ playing: timeline.playing, disabled: !dataset, toggle: timeline.playPause }}
+      artboardControls={<div className="destination-controls">
+        <label><input type="checkbox" checked={showMaster} disabled={showMaster && !enabled.length}
+          onChange={event => setShowMaster(event.currentTarget.checked)} /> Show master</label>
+        <fieldset><legend>Destinations</legend>
+          {destinations.map(({ profile }) => <label key={profile.id}>
+            <input type="checkbox" checked={enabled.includes(profile.id)}
+              disabled={!showMaster && enabled.length === 1 && enabled.includes(profile.id)}
+              onChange={event => {
+                const checked = event.currentTarget.checked;
+                setEnabled(current => checked ? [...current, profile.id] : current.filter(id => id !== profile.id));
+                setValidation(current => { const next = { ...current }; delete next[profile.id]; return next; });
+              }} /> {profile.label}
+          </label>)}
+        </fieldset>
+        {artboards.filter(board => validation[board.id]?.state === 'needs-room').map(board => (
+          <div key={board.id} className="destination-fit">
+            <button className="panel-button" type="button" aria-expanded={openFit === board.id}
+              onClick={() => setOpenFit(id => id === board.id ? null : board.id)}>{board.name}: Check fit</button>
+            {openFit === board.id && <p className="control-hint">{validation[board.id]?.issue}</p>}
+          </div>
+        ))}
+      </div>}
+      renderArtboardStatus={board => {
+        if (board.id === masterBoard.id) return null;
+        const status = validation[board.id];
+        const state = data.status === 'error' ? 'unavailable' : status?.state ?? 'checking';
+        const reason = status ? `${status.issue ?? 'Rendered samples'} · ${status.checked}/${status.total} sampled frames`
+          : 'Waiting for artwork';
+        return <span className="artboard-status" data-validation={state}
+          title={reason} aria-label={reason}>{state === 'valid' ? 'Samples pass' : state === 'needs-room' ? 'Check fit'
+              : state === 'unavailable' ? 'Unavailable' : 'Checking…'}</span>;
+      }}
       inspectorIntro={<><TemplateInspector template={template} dirty={dirty} saveFailed={dirty && saveFailed} notice={studioNotice}
         onSave={onSave && (() => setSaveFailed(!onSave(creative)))}
         onApprove={onApprove && (() => onApprove(creative))} onRevise={onRevise} onExport={onExport} />
         {brandPreview.controls}</>}
-      inspectorNotice={layoutWarning && <p className="layout-warning" role="status">{layoutWarning}</p>}
+      inspectorNotice={showMaster && layoutWarning && <p className="layout-warning" role="status">{layoutWarning}</p>}
       inspectorFooter={!template && <div className="inspector-settings-footer">
         {storageWarning && <p className="control-hint" role="status">{storageWarning}</p>}
         <button type="button" className="panel-button" disabled={serialized ===
@@ -278,6 +327,15 @@ export function RankingLab({
         </> },
         { id: 'data', label: 'Data', content: datasetControls },
       ]}
-      renderComposition={board => board.compositionId === episode.template ? composition : null} />
+      renderComposition={board => {
+        if (!master) return <div className="preview-message" role={data.status === 'loading' ? 'status' : 'alert'}>
+          {data.status === 'loading' ? 'Loading population data…' : 'Population data could not load.'}
+        </div>;
+        if (board.id === masterBoard.id) return <PopulationRanking {...master} episodeSeconds={sample.seconds}
+          onLayoutWarning={setLayoutWarning} />;
+        const profile = profiles.get(board.id);
+        return profile && <DerivedRanking master={master} seconds={sample.seconds} width={board.width} height={board.height}
+          profile={profile} report={report} />;
+      }} />
   );
 }

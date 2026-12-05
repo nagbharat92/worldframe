@@ -31,6 +31,8 @@ The creative director designs and approves hierarchy, composition, motion behavi
 - Mark the protected content itself, not the entire artboard. Use quiet yellow and a lighter treatment for motion explicitly in transition. Do not show a blocking dialog, persistent banner, or correction. Let backgrounds and decorative or full-bleed art extend to the edge.
 - **Mobile preview** replaces the editing context with the selected artboard at phone viewing size. Keep only playback, clean/interface switching and an obvious **Workspace** return (also Escape). Restore the workspace camera and view mode on return without resetting time. Never show diagnostic marks in mobile viewing.
 - Platform adaptation belongs to Worldframe, not the creative director. Do not create a second template to validate a destination or silently alter an approved visual choice.
+- Enable destination variations in the existing Artboards disclosure. Keep Reels and Shorts first, keep the master available for comparison, and share the timeline and brand selections. Do not add a solver panel or per-destination creative controls.
+- Say **Samples pass** only for rendered samples that passed. **Check fit** includes an actionable reason in the artboard status. Keep unresolved collisions contextual; don't disguise failure by hiding artwork or shrinking the whole frame.
 
 ## Template Studio
 

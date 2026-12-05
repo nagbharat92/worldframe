@@ -1,6 +1,6 @@
 import { useCallback, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { PlatformLayer } from '../platform/PlatformLayer';
-import type { PlatformProfile, PreviewMode } from '../platform/profile';
+import { inlineChromeInsets, type PlatformProfile, type PreviewMode } from '../platform/profile';
 import { Icon } from './Icons';
 import { InspectorTabs, type InspectorTab } from './InspectorTabs';
 import { useCanvasNavigation } from './useCanvasNavigation';
@@ -23,6 +23,9 @@ interface LabWorkspaceProps {
   inspectorFooter?: ReactNode;
   tabs: readonly InspectorTab[];
   platform?: PlatformProfile;
+  profileForArtboard?: (board: Artboard) => PlatformProfile | undefined;
+  renderArtboardStatus?: (board: Artboard) => ReactNode;
+  artboardControls?: ReactNode;
   mobilePlayback?: { playing: boolean; disabled: boolean; toggle: () => void };
 }
 
@@ -43,18 +46,25 @@ function artboardDetails(board: Artboard) {
 export function LabWorkspace({
   title, artboards, renderComposition, playback, inspectorIntro, inspectorNotice, inspectorFooter, tabs,
   selectedArtboardId, onSelectArtboard, viewKey, renderArtboardNote, activeTabId, onTabSelect,
-  platform, mobilePlayback,
+  platform, profileForArtboard, renderArtboardStatus, artboardControls, mobilePlayback,
 }: LabWorkspaceProps) {
   const inspectorId = useId();
   const gestureHelpId = useId();
   const [inspectorOpen, setInspectorOpen] = useState(() => !window.matchMedia('(max-width: 760px)').matches);
   const [localSelection, setLocalSelection] = useState<string | null>(artboards[0]?.id ?? null);
-  const selectedId = selectedArtboardId ?? localSelection;
+  const requestedId = selectedArtboardId ?? localSelection;
+  const selectedId = requestedId === null || artboards.some(board => board.id === requestedId)
+    ? requestedId : artboards[0]?.id;
   const select = useCallback((id: string | null) => {
     if (onSelectArtboard) { if (id) onSelectArtboard(id); }
     else setLocalSelection(id);
   }, [onSelectArtboard]);
   const selected = artboards.find(board => board.id === selectedId);
+  const profileFor = useCallback((board: Artboard) => {
+    const profile = profileForArtboard?.(board) ?? platform;
+    return profile?.presentation.aspectRatio === aspectRatio(board) ? profile : undefined;
+  }, [platform, profileForArtboard]);
+  const selectedProfile = selected && profileFor(selected);
   const canvas = useRef<HTMLElement>(null);
   const toolbar = useRef<HTMLDivElement>(null);
   const home = useRef<Camera>(null);
@@ -63,6 +73,9 @@ export function LabWorkspace({
   const [mode, setMode] = useState<PreviewMode>('clean');
   const [mobile, setMobile] = useState(false);
   const [mobileMode, setMobileMode] = useState<Exclude<PreviewMode, 'safe-zones'>>('clean');
+  const chrome = mobileMode === 'interface' && selectedProfile ? inlineChromeInsets(selectedProfile) : undefined;
+  const chromeAbove = chrome?.above ?? 0;
+  const chromeBelow = chrome?.below ?? 0;
   const [mobileZoom, setMobileZoom] = useState(0);
   const previewButton = useRef<HTMLButtonElement>(null);
   const returnButton = useRef<HTMLButtonElement>(null);
@@ -85,14 +98,15 @@ export function LabWorkspace({
     if (!mobile || !stage || !tools || !selected) return;
     const measure = () => setMobileZoom(Math.max(0, Math.min(
       390 / selected.width, (stage.clientWidth - 24) / selected.width,
-      (stage.clientHeight - tools.offsetHeight - 36) / selected.height,
+      (stage.clientHeight - tools.offsetHeight - 48) /
+        (selected.height + selected.width * (chromeAbove + chromeBelow)),
     )));
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(stage);
     observer.observe(tools);
     return () => observer.disconnect();
-  }, [mobile, selected]);
+  }, [mobile, selected, chromeAbove, chromeBelow]);
 
   useLayoutEffect(() => {
     const node = canvas.current;
@@ -128,7 +142,9 @@ export function LabWorkspace({
           aria-describedby={mobile ? undefined : gestureHelpId}
           ref={canvas} tabIndex={mobile ? undefined : 0} {...(mobile ? {} : navigation)}>
           {!mobile && <span className="canvas-focus" aria-hidden="true">Arrow keys to pan</span>}
-          <div className="canvas-plane" style={mobile ? undefined : { transform: `translate(${x}px, ${y}px)` }}
+          <div className="canvas-plane" style={mobile ? {
+            transform: `translateY(${(selected?.width ?? 0) * zoom * (chromeAbove - chromeBelow) / 2}px)`,
+          } : { transform: `translate(${x}px, ${y}px)` }}
             hidden={mobile ? !mobileZoom : !camera}>
             {artboards.map(board => (
               <div className="artboard" key={board.id} data-artboard-id={board.id}
@@ -139,10 +155,11 @@ export function LabWorkspace({
                 {!mobile && <div className="artboard-label">
                   <span>{board.name}</span>
                   <span>{artboardDetails(board)}</span>
+                  {renderArtboardStatus?.(board)}
                 </div>}
                 <div className="artboard-content" style={{ width: board.width, height: board.height,
                   transform: `scale(${zoom})` }}>
-                  {platform ? <ArtboardPreview profile={aspectRatio(board) === platform.presentation.aspectRatio ? platform : undefined}
+                  {platform || profileForArtboard ? <ArtboardPreview profile={profileFor(board)}
                     mode={mobile ? mobileMode : mode} viewing={mobile}>{renderComposition(board)}</ArtboardPreview>
                     : renderComposition(board)}
                 </div>
@@ -186,11 +203,11 @@ export function LabWorkspace({
             <Icon name="home" />
           </button>
           </>}
-          {platform && <>
+          {(platform || profileForArtboard) && <>
             <span className="tool-divider" aria-hidden="true" />
             <select className="viewport-mode" aria-label="Artboard preview"
-              title={`${platform.label} preview · Estimated interface regions`}
-              disabled={mobile && (!selected || aspectRatio(selected) !== platform.presentation.aspectRatio)}
+              title="Platform preview · Estimated interface regions"
+              disabled={mobile && !selectedProfile}
               value={mobile ? mobileMode : mode} onChange={event => {
                 const next = event.target.value as PreviewMode;
                 if (!mobile) setMode(next);
@@ -202,7 +219,7 @@ export function LabWorkspace({
             </select>
             {!mobile && <button type="button" aria-label="Mobile preview" title="Mobile preview"
               ref={previewButton} disabled={!selected} onClick={() => {
-                setMobileMode(mode === 'interface' && selected && aspectRatio(selected) === platform.presentation.aspectRatio
+                setMobileMode(mode === 'interface' && selectedProfile
                   ? 'interface' : 'clean');
                 setMobile(true);
               }}>
@@ -223,6 +240,7 @@ export function LabWorkspace({
           {inspectorIntro}
           <details className="inspector-artboards">
             <summary><span>Artboards</span><span className="group-meta">{selected?.name ?? `${artboards.length}`}</span></summary>
+            {artboardControls}
             <div className="artboard-list">
               {artboards.map(board => (
                 <button type="button" className="panel-button artboard-option" key={board.id}

@@ -109,7 +109,10 @@ function linearChanges(dataset: PopulationDataset, index: number, count: number)
 
 // A caller that knows the episode's end can bound animations so the final frame is fully settled.
 export function prepareRankingMotion(dataset: PopulationDataset, visibleRows: number, settings: RankingMotion,
-  dataDuration: number, presentationEndSeconds = Infinity): { evaluate: (dataSeconds: number) => RankingMotionFrame } {
+  dataDuration: number, presentationEndSeconds = Infinity): {
+  evaluate: (dataSeconds: number) => RankingMotionFrame;
+  changeTimes: readonly number[];
+} {
   const span = dataset.endYear - dataset.startYear;
   const duration = Number.isFinite(dataDuration) ? Math.max(0, dataDuration) : 0;
   const presentationEnd = Math.max(duration, presentationEndSeconds);
@@ -122,7 +125,7 @@ export function prepareRankingMotion(dataset: PopulationDataset, visibleRows: nu
   const legacyAt = (seconds: number) => createRankingFrame(dataset,
     dataset.startYear + (duration && !Number.isNaN(seconds) ? Math.min(duration, Math.max(0, seconds)) / duration * span : 0),
     count);
-  if (legacy && !entering && !exiting) return { evaluate: legacyAt };
+  if (legacy && !entering && !exiting) return { evaluate: legacyAt, changeTimes: [] };
 
   const rankedAt = (index: number, fraction = 0) => {
     const entries: RankingEntry[] = [];
@@ -229,5 +232,5 @@ export function prepareRankingMotion(dataset: PopulationDataset, visibleRows: nu
     return frame;
   }
 
-  return { evaluate };
+  return { evaluate, changeTimes: events.map(event => event.at) };
 }

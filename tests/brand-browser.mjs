@@ -186,7 +186,10 @@ try {
   await firstFrame().waitFor();
   assert.deepEqual((await stored()).find(asset => asset.versionId === approved.versionId), approved);
   await page.getByRole('link', { name: 'Back to templates', exact: true }).click();
-  await page.getByRole('link', { name: 'Ranking', exact: true }).click();
+  const rankingUrl = new URL(page.url());
+  rankingUrl.searchParams.set('view', 'master');
+  rankingUrl.hash = '/labs/ranking';
+  await page.goto(rankingUrl.href);
   const chart = page.locator('.ranking-composition');
   await chart.waitFor();
   await chart.locator('[data-country]').first().waitFor();

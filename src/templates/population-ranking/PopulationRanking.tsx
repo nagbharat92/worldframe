@@ -1,16 +1,18 @@
 import { useMemo, type CSSProperties, type ReactNode } from 'react';
-import type { Palette, Typography } from '../../brand/assets';
-import { brandTypeVariables } from '../../brand/TextTreatment';
+import type { Palette, Treatment, Typography } from '../../brand/assets';
+import { brandTypeStyle, brandTypeVariables, TextTreatment } from '../../brand/TextTreatment';
 import { Attribution } from '../../components/composition/Attribution';
 import { Brand } from '../../components/composition/Brand';
 import { CompositionStack } from '../../components/composition/CompositionStack';
 import { Editorial } from '../../components/composition/Editorial';
 import { layoutRole } from '../../components/composition/layoutContract';
+import { componentLayout, readableSize, type AdaptiveLayout } from '../../components/composition/adaptiveLayout';
 import { Time } from '../../components/composition/Time';
 import { defaultCompositionCreative, resolveRankingCreative, type CompositionCreative } from '../../components/composition/creative';
 import { RankingChart } from '../../components/ranking/RankingChart';
 import { formatPeople, formatPopulation, populationScale } from '../../components/ranking/ranking';
 import { prepareRankingMotion } from '../../components/ranking/rankingMotion';
+import { rowGeometry } from '../../components/ranking/rowLayout';
 import { populationSource, type PopulationDataset } from '../../datasets/population';
 import { rowStagger, sampleEpisode } from '../../motion/evaluate';
 import { yearAt } from '../../timeline/timeline';
@@ -91,23 +93,38 @@ interface PopulationRankingProps {
   attribution: readonly string[];
   onLayoutWarning?: (message: string | null) => void;
   brandTypography?: Typography;
+  brandTreatment?: Treatment;
   brandPalette?: Palette;
   brandPreviewBaseline?: CompositionCreative;
   editorialSlot?: ReactNode;
   fitSpecimenRows?: boolean;
   specimenCover?: boolean;
   sourceOnArt?: RankingSourceOnArt;
+  adaptive?: AdaptiveLayout;
 }
 
 export function PopulationRanking({
   dataset, episodeSeconds, creative, title, subtitle, attribution, onLayoutWarning,
-  brandTypography, brandPalette, brandPreviewBaseline = defaultCompositionCreative,
+  brandTypography, brandPalette, brandTreatment, brandPreviewBaseline = defaultCompositionCreative, adaptive,
   editorialSlot, fitSpecimenRows = false, specimenCover = false, sourceOnArt = specimenCover ? 'tag' : 'full',
 }: PopulationRankingProps) {
   const { motion, source } = creative;
   const { brand, time } = creative;
   const palette = brandPalette;
-  const type = brandTypography && previewTypography(brandTypography, creative, brandPreviewBaseline);
+  const scaled = (size: number, min: number) => adaptive ? readableSize(size, min, adaptive.density) : size;
+  const compact = Boolean(adaptive && adaptive.density !== 'authored');
+  const inheritedType = useMemo(() => brandTypography && previewTypography(brandTypography, creative, brandPreviewBaseline),
+    [brandTypography, creative, brandPreviewBaseline]);
+  const type = useMemo(() => inheritedType && adaptive ? {
+    ...inheritedType,
+    display: { ...inheritedType.display, size: scaled(inheritedType.display.size, componentLayout.editorial.minimumType) },
+    supporting: { ...inheritedType.supporting, size: scaled(inheritedType.supporting.size, 12) },
+    entity: { ...inheritedType.entity, size: scaled(inheritedType.entity.size, componentLayout.ranking.minimumType) },
+    value: { ...inheritedType.value, size: scaled(inheritedType.value.size, componentLayout.ranking.minimumType) },
+    time: { ...inheritedType.time, size: scaled(inheritedType.time.size, componentLayout.time.minimumType) },
+    signature: { ...inheritedType.signature, size: scaled(inheritedType.signature.size, componentLayout.brand.minimumType) },
+    attribution: { ...inheritedType.attribution, size: scaled(inheritedType.attribution.size, componentLayout.source.minimumType) },
+  } : inheritedType, [inheritedType, adaptive]);
   const color = (role: keyof Typography, fallback: keyof Palette) => palette?.[type?.[role].color ?? fallback];
   const tokens = palette ? { ...creative.tokens, backgroundColor: palette.background, primaryTextColor: palette.foreground,
     secondaryTextColor: palette.secondaryForeground, accentColor: palette.primaryAccent } : creative.tokens;
@@ -127,6 +144,18 @@ export function PopulationRanking({
     };
     rankingCreative.typography = { ...rankingCreative.typography,
       nameSize: type.entity.size, nameWeight: type.entity.weight, valueSize: type.value.size, valueWeight: type.value.weight,
+    };
+  }
+  if (adaptive) {
+    rankingCreative.layout = { ...rankingCreative.layout,
+      rowSpacing: Math.min(rankingCreative.layout.rowSpacing, compact ? 3 : 8),
+      barHeight: Math.min(rankingCreative.layout.barHeight, adaptive.density === 'readable' ? 6 : compact ? 9 : 16),
+      internalSpacing: Math.min(rankingCreative.layout.internalSpacing, compact ? 5 : 7),
+    };
+    if (!type) rankingCreative.typography = { ...rankingCreative.typography,
+      nameSize: scaled(rankingCreative.typography.nameSize, componentLayout.ranking.minimumType),
+      valueSize: scaled(rankingCreative.typography.valueSize, componentLayout.ranking.minimumType),
+      rankSize: scaled(rankingCreative.typography.rankSize, 10),
     };
   }
   const { layout } = rankingCreative;
@@ -162,7 +191,13 @@ export function PopulationRanking({
   // Only static brand specimens may trade rows for headline space; template previews retain the authored count.
   const minRows = !specimenCover && fitSpecimenRows && motion.ranking.position === 'instant'
     ? Math.min(3, layout.visibleRows) : layout.visibleRows;
-  const minimumRankingHeight = headerHeight + 16 + minRows * rowBudget;
+  const labelLeading = type && {
+    name: type.entity.lineHeight * (!adaptive && type.entity.wrap ? 2 : 1),
+    value: type.value.lineHeight * (!adaptive && type.value.wrap ? 2 : 1),
+  };
+  const minimumRankingHeight = adaptive ? headerHeight + 8 + layout.visibleRows *
+    (rowGeometry(rankingCreative, 0, adaptive.area.width, 500, labelLeading, true).naturalHeight + layout.rowSpacing)
+    : headerHeight + 16 + minRows * rowBudget;
   const previewStyle = type || palette ? {
     ...(type ? brandTypeVariables(type) : {}),
     '--brand-display-color': creative.editorial.color ?? color('display', 'foreground'),
@@ -170,15 +205,21 @@ export function PopulationRanking({
     '--brand-supporting-color': color('supporting', 'secondaryForeground'),
     '--brand-attribution-color': source.color ?? color('attribution', 'secondaryForeground'),
   } as CSSProperties : undefined;
-  const brandSettings = type || palette ? { ...brand, fontSize: type?.signature.size ?? brand.fontSize,
+  const brandSettings = type || palette || adaptive ? { ...brand, fontSize: type?.signature.size ?? scaled(brand.fontSize, componentLayout.brand.minimumType),
     fontWeight: type?.signature.weight ?? brand.fontWeight, color: brand.color ?? color('signature', 'foreground') ?? null,
   } : brand;
-  const timeSettings = type || palette ? { ...time, fontSize: type?.time.size ?? time.fontSize,
+  const timeSettings = type || palette || adaptive ? { ...time, fontSize: type?.time.size ?? scaled(time.fontSize, componentLayout.time.minimumType),
     fontWeight: type?.time.weight ?? time.fontWeight, color: time.color ?? color('time', 'foreground') ?? null,
   } : time;
-  const editorialSettings = palette ? { ...creative.editorial, color: null } : creative.editorial;
+  const editorialSettings = { ...creative.editorial,
+    fontSize: scaled(creative.editorial.fontSize, componentLayout.editorial.minimumType),
+    spacing: compact ? Math.min(creative.editorial.spacing, 4) : creative.editorial.spacing,
+    color: palette ? null : creative.editorial.color,
+  };
   const sourceSettings = { ...source, separator: false, color: palette ? null : source.color,
-    fontSize: type?.attribution.size ?? source.fontSize, fontWeight: type?.attribution.weight ?? source.fontWeight };
+    lineSpacing: compact ? Math.min(source.lineSpacing, 2) : source.lineSpacing,
+    fontSize: type?.attribution.size ?? scaled(source.fontSize, componentLayout.source.minimumType),
+    fontWeight: type?.attribution.weight ?? source.fontWeight };
   const requiresFullCredit = dataset.id === populationSource.id && populationSource.requiresOnArtAttribution;
   const sourceMode = requiresFullCredit ? 'full' : sourceOnArt;
   const sourceLines = sourceMode === 'full' ? (requiresFullCredit ? populationSource.attribution : attribution)
@@ -201,10 +242,19 @@ export function PopulationRanking({
       motion={motion} sample={sample}
       sourceSeparator={hasSource && sourceMode === 'full' && source.separator
         ? { thickness: source.separatorThickness, color: source.separatorColor } : undefined}
-      minimumRankingHeight={minimumRankingHeight} onLayoutWarning={onLayoutWarning}
+      minimumRankingHeight={minimumRankingHeight} onLayoutWarning={onLayoutWarning} adaptive={adaptive}
+      data-expected-rows={adaptive && creative.stack.components.ranking.visible ? frame.rows.length : undefined}
+      data-required-source={adaptive && hasSource ? '' : undefined}
       blocks={{
         brand: hasBrand ? <Brand settings={brandSettings} icon={<WorldframeGlobe />} /> : null,
-        editorial: editorialSlot ?? (hasEditorial ? <Editorial settings={editorialSettings} title={title} subtitle={subtitle} /> : null),
+        editorial: editorialSlot ?? (hasEditorial ? (
+          type && palette && brandTreatment ? <header className="brand-specimen-editorial">
+            {creative.editorial.showTitle && title && <TextTreatment text={title} type={type.display}
+              palette={palette} treatment={brandTreatment} />}
+            {creative.editorial.showSubtitle && subtitle && <p className="brand-specimen-subtitle"
+              {...layoutRole('headline')} style={brandTypeStyle(type.supporting, palette)}>{subtitle}</p>}
+          </header> : <Editorial settings={editorialSettings} title={title} subtitle={subtitle} />
+        ) : null),
         time: specimenCover && !timeSettings.progress && !timeSettings.yearLabels ? (
           <div className="composition-time">
             <div className="composition-time-current">
@@ -222,7 +272,8 @@ export function PopulationRanking({
           : null,
       }}
       renderRanking={({ width, height }) => {
-        const rowCount = Math.max(minRows, Math.min(layout.visibleRows, Math.floor((height - headerHeight - 16) / rowBudget)));
+        const rowCount = adaptive ? layout.visibleRows
+          : Math.max(minRows, Math.min(layout.visibleRows, Math.floor((height - headerHeight - 16) / rowBudget)));
         const compact = rowCount < layout.visibleRows;
         const frameToRender = compact ? {
           ...frame, rows: frame.rows.filter(({ rank }) => rank <= rowCount),
@@ -244,16 +295,13 @@ export function PopulationRanking({
               <text className="chart-kicker" x={width} y={25} textAnchor="end">People</text>
             </>
           ))}
-          <RankingChart frame={frameToRender} creative={creativeToRender} scaleMax={scaleMax}
+          <RankingChart frame={frameToRender} creative={creativeToRender} scaleMax={scaleMax} adaptive={Boolean(adaptive)}
             bounds={{ x: 0, y: headerHeight, width, height: height - headerHeight }}
             label={specimenCover ? `Population ranking of countries and areas, top ${layout.visibleRows}`
               : compact ? `Population ranking, top ${rowCount}` : 'Population ranking'}
             emptyLabel="No estimates at this position"
             authoredLabels={palette ? { valueColor: ranking.style.primaryTextColor ?? color('value', 'foreground')! } : undefined}
-            labelLeading={type && {
-              name: type.entity.lineHeight * (type.entity.wrap ? 2 : 1),
-              value: type.value.lineHeight * (type.value.wrap ? 2 : 1),
-            }}
+            labelLeading={labelLeading}
             formatValue={formatPopulation} formatAccessibleValue={formatPeople}
             rowDataAttributes={row => ({ 'data-country': row.id })}
             rowPresentation={id => ({ opacity: rowStagger(motion.stagger, sample, motion.timing, idsAtStart, idsAtEnd, id) })}

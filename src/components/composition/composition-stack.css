@@ -22,6 +22,9 @@
   overflow: hidden;
 }
 
+[data-adaptive] .composition-stack { overflow: visible; }
+[data-adaptive] .composition-source-rule-slot { padding-block-end: 4px; }
+
 .composition-block {
   display: flex;
   flex: none;

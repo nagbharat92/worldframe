@@ -1,5 +1,7 @@
 # Platform awareness · V0.8
 
+This records the V0.8 diagnostic baseline. For the current five-destination release, see [Adaptive composition](adaptive-composition.md).
+
 **Platform adaptation is a responsibility of Worldframe, not its creative director. A composition is authored once, and the system generates appropriate, validated expressions of that composition for each destination.**
 
 V0.8 observes and visualizes; it does not adapt layouts, approve platform fit, or publish.

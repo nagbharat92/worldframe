@@ -6,6 +6,8 @@ Worldframe is a web-native platform for telling interactive, animated stories fr
 
 **Permanent principle:** Platform adaptation is a responsibility of Worldframe, not its creative director. A composition is authored once, and the system generates appropriate, validated expressions of that composition for each destination.
 
+Worldframe is short-form-first. Instagram Reels and YouTube Shorts are the primary destinations; long-form, landscape, and 16:9 are outside V0.8.1.
+
 The long-term workflow is research → data validation → creative composition → playback → audio → recording → quality assurance → publishing → performance analysis. A public website will allow viewers to explore finished stories. Charts, geographic stories, timelines, comparisons and simulations are possible formats, not V0.1 deliverables.
 
 ## Architecture and decisions
@@ -21,7 +23,7 @@ The long-term workflow is research → data validation → creative composition 
 | Creative configuration | `src/components/composition/creative.ts` validates JSON-serializable `schemaVersion: 3` composition and motion settings. Version 1 and 2 settings migrate without adding intro or ending time or replacing a saved playback duration. |
 | Episode | A future production episode pins an exact approved template version and dataset revision and provides editorial copy. `src/episodes/population-history.ts` defines the current preview fixture, not a production episode manager. |
 | Workspace | `src/workspace/` provides the shared navigable canvas, artboard arrangement/selection, viewport camera and inspector shell for all Labs. A lab supplies compositions and its own inspector sections. |
-| Platform profile | `src/platform/` versions destination presentation constraints independently of creative templates and output sizes. V0.8 ships only Instagram Reels preview and diagnostics. See [platform awareness](docs/platform-awareness.md). |
+| Platform profile | `src/platform/` versions destination presentation constraints independently of creative templates and output sizes. The Ranking Lab derives previews from one master according to the [adaptive layout contract](docs/adaptive-composition.md). |
 | Publication | A future publication binds an episode to a distribution platform and its delivery record. The existing GitHub Pages workflow only deploys the application. |
 
 Use React, TypeScript, Vite, HTML, CSS and SVG. Reproduce a frame from the pinned dataset revision, template version, episode configuration and normalized playhead. The lab converts elapsed time into a playhead; ranks and motion never depend on earlier frames. Browser font rendering can differ across platforms; deterministic frame values are not a promise of pixel-identical rendering across browsers.
@@ -39,6 +41,7 @@ All Worldframe Labs display compositions inside artboards on the shared canvas. 
 7. **V0.6 Template Studio:** the default home is a local template library. Drafts are mutable, approved versions are immutable, and portable exports use a separate format version. Ranking authoring is frozen at the V0.5 creative vocabulary. See the [template format and validation rules](docs/template-format.md).
 8. **V0.7 Brand Lab:** compare publication design on the shared canvas. The [Brand Bible](BRAND_BIBLE.md) describes the provisional publication language. Ranking Lab can try brand assets without updating existing templates.
 9. **V0.8 Platform awareness:** visualize the Instagram Reels profile, flag content under its reserved regions, and check the same composition and timeline in a mobile viewing preview. No automatic adaptation or publication flow.
+10. **V0.8.1 Adaptive composition:** generate five short-form destination variations from one master; validate rendered layout samples without changing templates, creative assets, or motion intent.
 
 ### Provisional roadmap
 
@@ -46,6 +49,7 @@ All Worldframe Labs display compositions inside artboards on the shared canvas. 
 |---|---|
 | V0.7 | Brand Lab |
 | V0.8 | Platform awareness |
+| V0.8.1 | Adaptive composition |
 | V0.9 | External visual identity |
 | V0.10 | Choreography and kinetic typography |
 | V0.11 | Creative integration |

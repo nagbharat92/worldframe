@@ -1,0 +1,24 @@
+.destination-interface {
+  color: #fff;
+  fill: currentColor;
+  font-family: system-ui, sans-serif;
+}
+.destination-short-video text:not(.destination-pill-label),
+.destination-short-video [data-interface-region="engagement"] path {
+  filter: drop-shadow(0 1px 1px #111);
+}
+
+/* Let inline post chrome extend around the media without unclipping the artwork. */
+.artboard-content:has(> .platform-layer[data-context="inline"]),
+.platform-layer[data-context="inline"],
+.platform-layer > .destination-inline {
+  overflow: visible;
+}
+.artboard-content:has(> .platform-layer[data-context="inline"]) > .publication-artwork {
+  overflow: clip;
+}
+.artboard:has(.destination-feed) > .artboard-label { bottom: calc(100% + 100% * 44 / 450 + 8px); }
+.artboard:has(.destination-x) > .artboard-label { bottom: calc(100% + 100% * 58 / 360 + 8px); }
+.destination-feed .destination-post-panel { fill: #121212; }
+.destination-x .destination-post-panel { fill: #000; }
+.destination-post-muted { color: #a4a9ae; fill: currentColor; }

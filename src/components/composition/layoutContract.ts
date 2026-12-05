@@ -1,4 +1,5 @@
 export const layoutProtection = {
+  brand: 'protected',
   headline: 'protected',
   'entity-name': 'protected',
   value: 'protected',
