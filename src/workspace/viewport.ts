@@ -3,7 +3,10 @@ export interface Size { width: number; height: number }
 export interface Bounds extends Point, Size {}
 export interface Camera { center: Point; zoom: number }
 
-export interface ArtboardDefinition extends Size {
+/** Pixel dimensions of the deliverable. Aspect ratio is derived, not stored twice. */
+export interface OutputFormat extends Size {}
+
+export interface ArtboardDefinition extends OutputFormat {
   id: string;
   name: string;
   compositionId: string;

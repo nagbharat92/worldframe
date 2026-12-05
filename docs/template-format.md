@@ -11,9 +11,11 @@ A template file is one JSON object. The library stores one mutable draft per fam
 | `createdAt`, `modifiedAt` | UTC ISO timestamps. |
 | `state` | `draft` or `approved`. |
 | `versionId`, `version`, `approvedAt` | Required for approved snapshots, omitted for drafts. `versionId` identifies the exact snapshot and `version` is a positive per-family integer. |
-| `output` | `{ "width": 1080, "height": 1920 }`. |
+| `output` | `{ "width": 1080, "height": 1920 }`. Pixel dimensions, not a destination declaration. |
 
 Creative settings cover the composition stack, component appearance, ranking, typography, tokens, timing, and motion. The file does **not** contain population observations, episode copy, date ranges, attribution text, playback, or editor state. The [example draft](../templates/example-draft.json) is a format fixture, not an approved template.
+
+V0.8 does not change this schema. Destination profile, preview mode, mobile state and collision feedback belong to the authoring view, not template interchange. See [platform awareness](platform-awareness.md).
 
 Import accepts structurally valid Ranking files up to 256 KB. Unknown fields, unsupported engines, dimensions or schema versions, and conflicting IDs are rejected. An identical record is a no-op. Drafts on creative schemas 1 and 2 can migrate; older approved snapshots are rejected rather than silently transformed. Legacy browser preferences are copied once to a recoverable draft without removing the originals.
 

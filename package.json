@@ -1,6 +1,6 @@
 {
   "name": "worldframe",
-  "version": "0.7.2",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "engines": { "node": "^22.14.0 || ^24.0.0" },
@@ -12,6 +12,7 @@
     "test:browser": "node tests/browser.mjs",
     "test:studio": "node tests/studio-browser.mjs",
     "test:brand": "node tests/brand-browser.mjs",
+    "test:platform": "node tests/platform-browser.mjs",
     "data:build": "python3 scripts/transform-population.py",
     "data:check": "python3 scripts/transform-population.py --check"
   },

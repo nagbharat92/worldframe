@@ -5,6 +5,7 @@ import { Attribution } from '../../components/composition/Attribution';
 import { Brand } from '../../components/composition/Brand';
 import { CompositionStack } from '../../components/composition/CompositionStack';
 import { Editorial } from '../../components/composition/Editorial';
+import { layoutRole } from '../../components/composition/layoutContract';
 import { Time } from '../../components/composition/Time';
 import { defaultCompositionCreative, resolveRankingCreative, type CompositionCreative } from '../../components/composition/creative';
 import { RankingChart } from '../../components/ranking/RankingChart';
@@ -207,7 +208,7 @@ export function PopulationRanking({
         time: specimenCover && !timeSettings.progress && !timeSettings.yearLabels ? (
           <div className="composition-time">
             <div className="composition-time-current">
-              <span className="chart-year" data-year={yearLabel}
+              <span className="chart-year" data-year={yearLabel} {...layoutRole('time')}
                 style={{ fontSize: timeSettings.fontSize, fontWeight: timeSettings.fontWeight, color: timeSettings.color ?? undefined }}>
                 {yearLabel}
               </span>

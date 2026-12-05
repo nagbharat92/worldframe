@@ -6,6 +6,7 @@ import { loadPopulation, populationSource, type PopulationDataset } from '../../
 import { populationEpisode as episode } from '../../episodes/population-history';
 import { motionWarnings, phaseLabels, sampleEpisode, totalDuration } from '../../motion/evaluate';
 import { defaultMotion, motionRanges, type MotionSettings } from '../../motion/settings';
+import { instagramReels } from '../../platform/profile';
 import type { TemplateRecord } from '../../studio/templates';
 import { PopulationRanking } from '../../templates/population-ranking/PopulationRanking';
 import { yearAt } from '../../timeline/timeline';
@@ -248,6 +249,7 @@ export function RankingLab({
   const inspectorControls = { creative, setCreative, selected, select };
   return (
     <LabWorkspace title="Ranking Lab" artboards={artboards} playback={playback}
+      platform={instagramReels} mobilePlayback={{ playing: timeline.playing, disabled: !dataset, toggle: timeline.playPause }}
       inspectorIntro={<><TemplateInspector template={template} dirty={dirty} saveFailed={dirty && saveFailed} notice={studioNotice}
         onSave={onSave && (() => setSaveFailed(!onSave(creative)))}
         onApprove={onApprove && (() => onApprove(creative))} onRevise={onRevise} onExport={onExport} />

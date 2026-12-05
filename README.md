@@ -2,6 +2,8 @@
 
 A creative development tool for authoring and versioning deterministic visual stories. Worldframe opens at the Templates library; Creative Labs → Ranking opens the existing 1080 × 1920 portrait authoring lab.
 
+In V0.8, the Ranking Lab viewport toolbar switches between **Clean artwork**, **Safe zones**, and **Platform interface** (Instagram Reels). The phone button opens mobile viewing with the same playhead. See [platform awareness](docs/platform-awareness.md) for constraints, evidence, and the layout contract.
+
 ## Run locally
 
 Requires Node.js 22.14+ (22.x or 24.x) and npm. Python 3 is only needed to regenerate or check the dataset.
@@ -35,6 +37,8 @@ npm run preview -- --port 4173 --strictPort
 ```
 
 Open [http://127.0.0.1:4173/worldframe/](http://127.0.0.1:4173/worldframe/). In a second terminal, set `BROWSER_EXECUTABLE` to a local Chromium-compatible browser executable, then run `npm run test:browser` for Ranking Lab and `npm run test:studio` for Template Studio. Pass a different URL after `--` to either test another preview or the published site.
+
+Run `npm run test:platform` for platform authoring and mobile playback. Set `PLATFORM_SCREENSHOTS` to a local output directory to capture the tested modes, collision examples and manually fitted fixture.
 
 For an isolated preview without hot reload, take a separate static snapshot:
 

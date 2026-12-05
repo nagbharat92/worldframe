@@ -51,6 +51,7 @@ export function RankingChart({
           barColor={creative.style.barColorMode === 'entity' ? entityColor(row.id) : creative.style.barColor}
           identity={geometry.showIdentity ? renderIdentity?.(row) : undefined}
           labelsOccluded={hidden.has(row.id)} hideRank={frame.hideRanks} opacity={opacity} offsetX={offsetX}
+          inTransit={Math.abs(row.lane - (row.rank - 1)) > 1e-6}
           dataAttributes={rowDataAttributes?.(row)} creative={creative} geometry={geometry}
           authoredLabels={authoredLabels} />
       ))}

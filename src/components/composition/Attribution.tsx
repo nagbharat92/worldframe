@@ -19,8 +19,10 @@ export function Attribution({ settings, lines, backgroundColor }: {
   return (
     <footer className="composition-attribution" style={style}>
       {lines.map((line, index) => (
-        <div key={index} className={index === 0 ? 'chart-source' : 'chart-source chart-source-secondary'}>{line}</div>
+        <div key={index} {...layoutRole('attribution')}
+          className={index === 0 ? 'chart-source' : 'chart-source chart-source-secondary'}>{line}</div>
       ))}
     </footer>
   );
 }
+import { layoutRole } from './layoutContract';

@@ -9,6 +9,7 @@ export function useCanvasNavigation(
   canvas: RefObject<HTMLElement | null>,
   setCamera: Dispatch<SetStateAction<Camera | null>>,
   select: (id: string | null) => void,
+  enabled = true,
 ) {
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -22,7 +23,7 @@ export function useCanvasNavigation(
 
   useEffect(() => {
     const element = canvas.current;
-    if (!element) return;
+    if (!element || !enabled) return;
     const surface = element;
     let gestureScale: number | null = null;
     const fromClient = (x: number, y: number) => {
@@ -96,13 +97,14 @@ export function useCanvasNavigation(
     window.addEventListener('keyup', keyUp);
     window.addEventListener('blur', blur);
     return () => {
+      blur();
       element.removeEventListener('wheel', wheel);
       gestureEvents.forEach(name => element.removeEventListener(name, gesture));
       window.removeEventListener('keydown', keyDown);
       window.removeEventListener('keyup', keyUp);
       window.removeEventListener('blur', blur);
     };
-  }, [canvas, pan, setCamera]);
+  }, [canvas, enabled, pan, setCamera]);
 
   function endDrag(event: PointerEvent<HTMLElement>) {
     if (drag.current?.pointerId !== event.pointerId) return;

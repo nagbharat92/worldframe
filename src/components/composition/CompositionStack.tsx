@@ -103,7 +103,9 @@ export function CompositionStack({
         <div className="composition-stack-inset"
           style={{ paddingInline: stack.horizontalPadding, paddingBlock: stack.verticalPadding }}>
           <div className="composition-stack" ref={flow}>
-            {order.map(({ id, gap, alignment }) => (
+            {order.map(({ id, gap, alignment }) => {
+              const presentation = motionStyle(id);
+              return (
               <div key={id} className="composition-block" data-component={id} data-alignment={alignment}
                 aria-hidden={fallback && id !== 'source' ? true : undefined}
                 ref={id === 'ranking' ? rankingSlot : undefined}
@@ -115,14 +117,16 @@ export function CompositionStack({
                         <div className="composition-source-rule-motion" style={{
                           height: sourceSeparator.thickness,
                           backgroundColor: sourceSeparator.color ?? 'var(--composition-rule)',
-                          ...motionStyle(id),
+                          ...presentation,
                         }} />
                       </div>
                     )}
                     {blocks[id]}
                   </>
                 ) : (
-                  <div className="composition-block-motion" style={motionStyle(id)}>
+                  <div className="composition-block-motion" style={presentation}
+                    data-layout-presence={sample.phase !== 'story' && Object.values(presentation).some(value => value !== undefined)
+                      ? 'transition' : undefined}>
                     {id === 'ranking'
                       ? !fallback && measurement?.rankingHeight != null && renderRanking({
                         width: width - 2 * stack.horizontalPadding, height: measurement.rankingHeight,
@@ -131,7 +135,8 @@ export function CompositionStack({
                   </div>
                 )}
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </foreignObject>

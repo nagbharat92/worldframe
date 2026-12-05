@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { layoutRole } from '../composition/layoutContract';
 import type { RankingCreative } from './creative';
 import { contrastingText, type RowGeometry } from './rowLayout';
 import './ranking-row.css';
@@ -23,6 +24,7 @@ interface RankingRowProps extends RowIdentityProps {
   accessibleValueLabel: string;
   labelsOccluded: boolean;
   hideRank?: boolean;
+  inTransit?: boolean;
   barWidth: number;
   barColor: string;
   dataAttributes?: RowDataAttributes;
@@ -39,6 +41,7 @@ function IdentityLabel({ name, identity, creative, geometry, color, decorative }
       )}
       {creative.visibility.name && (
         <span className={decorative ? 'chart-label-text' : 'chart-label-text chart-country'}
+          {...layoutRole(decorative ? 'decoration' : 'entity-name')}
           style={{ fontSize: geometry.nameSize, fontWeight: creative.typography.nameWeight }}>{name}</span>
       )}
     </div>
@@ -63,7 +66,7 @@ export function RankingExitRow({ id, name, identity, y, opacity, offsetX = 0, cr
 }
 
 export function RankingRow({
-  id, rank, name, valueLabel, accessibleValueLabel, identity, labelsOccluded, hideRank, y, barWidth, barColor,
+  id, rank, name, valueLabel, accessibleValueLabel, identity, labelsOccluded, hideRank, inTransit, y, barWidth, barColor,
   opacity = 1, offsetX = 0, creative, geometry, dataAttributes, authoredLabels,
 }: RankingRowProps) {
   const { layout, visibility, style, typography } = creative;
@@ -107,6 +110,7 @@ export function RankingRow({
   return (
     <g {...dataAttributes} role="listitem" aria-label={`${rank}. ${name}: ${accessibleValueLabel}`}
       className="chart-row" data-row-id={id} data-label-placement={placement} transform={`translate(${offsetX} ${y})`}
+      data-layout-presence={inTransit || offsetX !== 0 || opacity < 1 ? 'transition' : undefined}
       opacity={opacity === 1 ? undefined : opacity}>
       <title>{`${name}: ${accessibleValueLabel}`}</title>
       <g aria-hidden="true">
@@ -114,11 +118,12 @@ export function RankingRow({
           <rect className="chart-track" x={barX} y={barY} width={trackWidth} height={barHeight} rx={radius}
             fill={style.trackColor} fillOpacity={style.trackOpacity / 100} />
         )}
-        <rect className="chart-bar" x={barX} y={barY} width={barWidth} height={barHeight} rx={radius} fill={barColor} />
+        <rect className="chart-bar" {...layoutRole('visualization')}
+          x={barX} y={barY} width={barWidth} height={barHeight} rx={radius} fill={barColor} />
       </g>
       <g aria-hidden="true" visibility={labelsOccluded ? 'hidden' : undefined}>
         {visibility.rank && !hideRank && (
-          <text className="chart-rank" x={x} y={labelY + (labelHeight + rankSize) / 2} fill={secondary}
+          <text className="chart-rank" {...layoutRole('value')} x={x} y={labelY + (labelHeight + rankSize) / 2} fill={secondary}
             fontSize={rankSize} fontWeight={typography.rankWeight}>{String(rank).padStart(2, '0')}</text>
         )}
         {labelVisible && (
@@ -130,7 +135,7 @@ export function RankingRow({
           <foreignObject className="chart-value-label" x={valueX} y={labelY} width={valueWidth} height={labelHeight}>
             <div className="chart-label-line" style={{ justifyContent: layout.valueAlignment,
               color: authoredLabels?.valueColor ?? primary }}>
-              <span className="chart-label-text chart-value" style={{ fontSize: valueSize,
+              <span className="chart-label-text chart-value" {...layoutRole('value')} style={{ fontSize: valueSize,
                 fontWeight: typography.valueWeight }}>{valueLabel}</span>
             </div>
           </foreignObject>

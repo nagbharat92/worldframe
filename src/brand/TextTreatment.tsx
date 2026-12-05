@@ -207,7 +207,7 @@ function Sticker({ text, type, palette, treatment }: TextTreatmentProps) {
 
   // Both underlays reuse the exact foreground glyphs, including shaping and line positions.
   return (
-    <h2 className="brand-text-treatment" data-treatment="sticker"
+    <h2 className="brand-text-treatment" data-treatment="sticker" {...layoutRole('headline')}
       style={{ ...brandTypeStyle(type, palette), color: foreground }}>
       <span className="brand-sticker-stage" style={{
         paddingInline: `min(${reserve + lift * type.size * 0.8}px, 30%)`,
@@ -277,13 +277,13 @@ function LineTreatment({ text, type, palette, treatment }: TextTreatmentProps) {
   }, [text, type, treated, kind, inset, edge, rotation]);
 
   if (!treated) {
-    return <h2 className="brand-text-treatment" data-treatment={kind} style={typeStyle}>{text}</h2>;
+    return <h2 className="brand-text-treatment" data-treatment={kind} style={typeStyle} {...layoutRole('headline')}>{text}</h2>;
   }
   const surface = palette[treatment.surface];
   const foreground = palette[treatment.foreground];
   const reserve = inset + edge / 2 + shadow + Math.max(3, type.size * 0.12);
   return (
-    <h2 className="brand-text-treatment" data-treatment={kind} style={{ ...typeStyle, color: foreground }}>
+    <h2 className="brand-text-treatment" data-treatment={kind} style={{ ...typeStyle, color: foreground }} {...layoutRole('headline')}>
       <span className="brand-text-stage" style={{
         paddingInline: reserve + type.size * (angleReserve / 50) * 0.8,
         paddingBlock: `calc(${reserve}px + ${angleReserve}%)`,
@@ -308,3 +308,4 @@ function LineTreatment({ text, type, palette, treatment }: TextTreatmentProps) {
     </h2>
   );
 }
+import { layoutRole } from '../components/composition/layoutContract';

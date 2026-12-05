@@ -4,6 +4,8 @@
 
 Worldframe is a web-native platform for telling interactive, animated stories from verified public datasets. **Human-designed creative systems. Agent-produced content.** The human creative director approves reusable visual components, motion and story templates. Production agents will use those assets to make individual episodes, not invent new creative rules.
 
+**Permanent principle:** Platform adaptation is a responsibility of Worldframe, not its creative director. A composition is authored once, and the system generates appropriate, validated expressions of that composition for each destination.
+
 The long-term workflow is research → data validation → creative composition → playback → audio → recording → quality assurance → publishing → performance analysis. A public website will allow viewers to explore finished stories. Charts, geographic stories, timelines, comparisons and simulations are possible formats, not V0.1 deliverables.
 
 ## Architecture and decisions
@@ -19,11 +21,12 @@ The long-term workflow is research → data validation → creative composition 
 | Creative configuration | `src/components/composition/creative.ts` validates JSON-serializable `schemaVersion: 3` composition and motion settings. Version 1 and 2 settings migrate without adding intro or ending time or replacing a saved playback duration. |
 | Episode | A future production episode pins an exact approved template version and dataset revision and provides editorial copy. `src/episodes/population-history.ts` defines the current preview fixture, not a production episode manager. |
 | Workspace | `src/workspace/` provides the shared navigable canvas, artboard arrangement/selection, viewport camera and inspector shell for all Labs. A lab supplies compositions and its own inspector sections. |
+| Platform profile | `src/platform/` versions destination presentation constraints independently of creative templates and output sizes. V0.8 ships only Instagram Reels preview and diagnostics. See [platform awareness](docs/platform-awareness.md). |
 | Publication | A future publication binds an episode to a distribution platform and its delivery record. The existing GitHub Pages workflow only deploys the application. |
 
 Use React, TypeScript, Vite, HTML, CSS and SVG. Reproduce a frame from the pinned dataset revision, template version, episode configuration and normalized playhead. The lab converts elapsed time into a playhead; ranks and motion never depend on earlier frames. Browser font rendering can differ across platforms; deterministic frame values are not a promise of pixel-identical rendering across browsers.
 
-All Worldframe Labs display compositions inside artboards on the shared canvas. An artboard describes its ID, display name, output size, derived aspect ratio, automatically arranged position and composition reference. Selection and camera state belong to the workspace. Neither changes the output dimensions, episode settings, dataset or playhead. Playback and creative controls live in the inspector. The floating viewport toolbar is for navigation and inspector visibility; canvas interaction is limited to navigation and artboard selection, not direct creative editing. Future artboards can use the same episode, dataset and playback timeline while having independent layouts. The lab owns the shared playhead, not the artboards.
+All Worldframe Labs display compositions inside artboards on the shared canvas. An artboard describes its ID, display name, output size, derived aspect ratio, automatically arranged position and composition reference. Selection, camera and preview mode belong to the workspace. None changes output dimensions, episode settings, dataset or playhead. Creative and full playback controls live in the inspector; the bottom viewport toolbar also switches preview modes, with a play/pause shortcut in mobile preview. Canvas interaction is limited to navigation and artboard selection, not direct creative editing. Future artboards can use the same episode, dataset and playback timeline while having independent layouts. The lab owns the shared playhead, not the artboards.
 
 ## Milestones and current implementation
 
@@ -35,6 +38,7 @@ All Worldframe Labs display compositions inside artboards on the shared canvas. 
 6. **V0.5 motion authoring:** a shared three-phase episode clock, parameter-driven choreography and ranking transitions. New compositions start with 2 seconds of introduction, 24 seconds of data, and 2 seconds of ending. Component cues and row stagger are opt-in. Easing presets are provisional creative vocabulary, not a finished production template.
 7. **V0.6 Template Studio:** the default home is a local template library. Drafts are mutable, approved versions are immutable, and portable exports use a separate format version. Ranking authoring is frozen at the V0.5 creative vocabulary. See the [template format and validation rules](docs/template-format.md).
 8. **V0.7 Brand Lab:** compare publication design on the shared canvas. The [Brand Bible](BRAND_BIBLE.md) describes the provisional publication language. Ranking Lab can try brand assets without updating existing templates.
+9. **V0.8 Platform awareness:** visualize the Instagram Reels profile, flag content under its reserved regions, and check the same composition and timeline in a mobile viewing preview. No automatic adaptation or publication flow.
 
 ### Provisional roadmap
 

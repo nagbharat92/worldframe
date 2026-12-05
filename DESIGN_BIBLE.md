@@ -9,7 +9,7 @@ The creative director designs and approves hierarchy, composition, motion behavi
 ## Shared Lab workspace
 
 - Use the full browser viewport for the canvas and docked inspector. Do not add a global header, title strip or in-app branding. Dock the independently scrollable inspector on the right, or below the canvas on narrow screens so neither area obscures the other.
-- Place a compact, bottom-center viewport toolbar over the canvas. It is fixed to the viewport, not the artboards, and contains only navigation and inspector visibility controls. Fit keeps artboards clear of the toolbar.
+- Place a compact, bottom-center viewport toolbar over the canvas. It is fixed to the viewport, not the artboards. Preview, navigation and inspector visibility are viewport actions; never put creative editing there. Fit keeps artboards clear of the toolbar.
 - Keep playback visible at the top of an open inspector. Contextual tabs sit below it; tab content scrolls independently. Keep compact, collapsible artboard management below playback. Creative parameters belong in the inspector, not on the canvas or in the viewport toolbar.
 - Inspector tabs divide the row evenly among the tabs present, with each label centered in its own segment.
 - Establish hierarchy through spacing, typography and tonal graphite surfaces. Prefer filled controls over outlines. Use subtle artboard labels and selection cues outside rendered content. Keep controls labeled and keyboard operable, with visible keyboard focus and no persistent focus ring on ordinary pointer interaction.
@@ -24,6 +24,13 @@ The creative director designs and approves hierarchy, composition, motion behavi
 - Assemble stories from reusable components using a parameter-driven vertical stack. Order, visibility, padding, alignment and gaps are authored in the inspector, not by moving elements on the canvas. Text wraps in the stack and takes only the space it needs; visualization can use the remaining space.
 - Keep episode copy separate from creative styling and source lines in dataset metadata. Attribution cannot be hidden. An overfull layout shows an inspector warning and a source-only fallback until the author makes room. The ranking fills the available width; use its own label and value alignment controls to style that space.
 - Share font and color tokens across components. A local override affects only its component, and reset restores inheritance. The Worldframe globe and preset are provisional. The new brand block is hidden by default to retain the earlier opening composition.
+
+## Platform awareness
+
+- Default to **Clean artwork**. **Safe zones** show independent translucent yellow regions with subtle boundaries. **Platform interface** uses illustrative destination UI, not a pixel-exact promise. Both authoring modes retain collision feedback during playback.
+- Mark the protected content itself, not the entire artboard. Use quiet yellow and a lighter treatment for motion explicitly in transition. Do not show a blocking dialog, persistent banner, or correction. Let backgrounds and decorative or full-bleed art extend to the edge.
+- **Mobile preview** replaces the editing context with the selected artboard at phone viewing size. Keep only playback, clean/interface switching and an obvious **Workspace** return (also Escape). Restore the workspace camera and view mode on return without resetting time. Never show diagnostic marks in mobile viewing.
+- Platform adaptation belongs to Worldframe, not the creative director. Do not create a second template to validate a destination or silently alter an approved visual choice.
 
 ## Template Studio
 
