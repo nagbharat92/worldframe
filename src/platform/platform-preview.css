@@ -21,7 +21,9 @@
   .viewport-tools:has(.viewport-mode) .zoom-value { flex-basis: 29px; font-size: 11px; }
 }
 @media (max-width: 375px) {
-  .workspace:not(.workspace-mobile-preview) .viewport-tools:has(.viewport-mode) { flex-wrap: wrap; justify-content: center; }
+  .workspace:not(.workspace-mobile-preview) .viewport-tools:has(.viewport-mode) { gap: 1px; }
+  .workspace:not(.workspace-mobile-preview) .viewport-tools:has(.viewport-mode) button { min-width: 26px; width: 26px; }
+  .workspace:not(.workspace-mobile-preview) .viewport-mode { text-overflow: ellipsis; }
 }
 .platform-layer { position: absolute; inset: 0; pointer-events: none; overflow: clip; }
 .platform-layer > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
